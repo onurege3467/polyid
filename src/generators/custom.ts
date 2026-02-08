@@ -293,5 +293,4 @@ export function validate(id: string, options: CustomOptions = {}): boolean {
   return true;
 }
 
-// Export types
-export type { CustomOptions, CustomGenerator };
+

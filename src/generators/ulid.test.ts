@@ -22,8 +22,8 @@ describe('ulid', () => {
     });
 
     it('should be sortable', () => {
-      const a = generate();
-      const b = generate();
+      const a = generate(1000);
+      const b = generate(2000);
       expect(compare(a, b)).toBeLessThan(0);
     });
   });

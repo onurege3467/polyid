@@ -16,22 +16,7 @@ for (let i = 0; i < BASE32_ALPHABET.length; i++) {
 
 // Monotonic state for same-millisecond generation
 let lastTimestamp = 0;
-let lastRandom = new Uint8Array(10);
-
-/**
- * Encode number to base32 string
- * @param value - Number to encode
- * @param length - Output length
- * @returns Base32 string
- */
-function encodeBase32(value: number, length: number): string {
-  let result = '';
-  for (let i = length - 1; i >= 0; i--) {
-    result = BASE32_ALPHABET[value & 31] + result;
-    value = value >>> 5;
-  }
-  return result;
-}
+let lastRandom: Uint8Array = new Uint8Array(10);
 
 /**
  * Encode timestamp (48 bits) to 10 base32 characters
@@ -39,23 +24,17 @@ function encodeBase32(value: number, length: number): string {
  * @returns Base32 encoded timestamp
  */
 function encodeTimestamp(timestamp: number): string {
-  // Split 48-bit timestamp into two 24-bit parts for JavaScript safety
-  const timeHigh = Math.floor(timestamp / 0x1000000);
-  const timeLow = timestamp & 0xffffff;
-  
+  // Encode 48-bit timestamp to 10 base32 characters using BigInt for precision
   let result = '';
+  let value = BigInt(timestamp);
   
-  // Encode high part (24 bits = ~5 chars)
-  for (let i = 0; i < 5; i++) {
-    result = BASE32_ALPHABET[(timeHigh >>> (i * 5)) & 31] + result;
+  for (let i = 0; i < 10; i++) {
+    const idx = Number(value & BigInt(31));
+    result = BASE32_ALPHABET[idx] + result;
+    value = value >> BigInt(5);
   }
   
-  // Encode low part (24 bits = ~5 chars)
-  for (let i = 0; i < 5; i++) {
-    result = BASE32_ALPHABET[(timeLow >>> (i * 5)) & 31] + result;
-  }
-  
-  return result.slice(0, 10);
+  return result;
 }
 
 /**
@@ -67,11 +46,27 @@ export function generate(timestamp?: number): string {
   const ts = timestamp ?? now();
   
   const timePart = encodeTimestamp(ts);
-  const randomBytes_arr = randomBytes(10);
+  // 80 bits of randomness = 16 base32 characters
+  const randomBytes_arr = randomBytes(10); // 80 bits
   
+  // Convert 80 bits to 16 base32 characters
   let randomPart = '';
-  for (let i = 0; i < 10; i++) {
-    randomPart += BASE32_ALPHABET[randomBytes_arr[i] & 31];
+  let bits = 0;
+  let value = 0;
+  
+  for (let i = 0; i < randomBytes_arr.length; i++) {
+    value = (value << 8) | (randomBytes_arr[i] ?? 0);
+    bits += 8;
+    
+    while (bits >= 5) {
+      randomPart += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  
+  // Handle remaining bits
+  if (bits > 0) {
+    randomPart += BASE32_ALPHABET[(value << (5 - bits)) & 31];
   }
   
   return timePart + randomPart;
@@ -93,7 +88,7 @@ export function generateMonotonic(timestamp?: number): string {
     // Same timestamp, increment random part
     let carry = 1;
     for (let i = 9; i >= 0 && carry; i--) {
-      const sum = lastRandom[i] + carry;
+      const sum = (lastRandom[i] ?? 0) + carry;
       lastRandom[i] = sum & 0xff;
       carry = sum >>> 8;
     }
@@ -105,9 +100,24 @@ export function generateMonotonic(timestamp?: number): string {
   
   const timePart = encodeTimestamp(lastTimestamp);
   
+  // Convert 80 bits to 16 base32 characters
   let randomPart = '';
-  for (let i = 0; i < 10; i++) {
-    randomPart += BASE32_ALPHABET[lastRandom[i] & 31];
+  let bits = 0;
+  let value = 0;
+  
+  for (let i = 0; i < lastRandom.length; i++) {
+    value = (value << 8) | (lastRandom[i] ?? 0);
+    bits += 8;
+    
+    while (bits >= 5) {
+      randomPart += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  
+  // Handle remaining bits
+  if (bits > 0) {
+    randomPart += BASE32_ALPHABET[(value << (5 - bits)) & 31];
   }
   
   return timePart + randomPart;

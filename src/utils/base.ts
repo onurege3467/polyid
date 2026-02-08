@@ -34,7 +34,6 @@ for (let i = 0; i < BASE62_ALPHABET.length; i++) {
 
 // Base64 alphabet
 const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-const BASE64URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
 /**
  * Encode bytes to Base32 (Crockford)

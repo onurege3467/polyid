@@ -6,8 +6,7 @@
 
 import { randomBytes } from '../utils/random';
 
-// CUID alphabet (lowercase alphanumeric)
-const ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
+// CUID uses base36
 const BASE = 36;
 
 // Block sizes for different components
@@ -33,15 +32,6 @@ function getCounter(): string {
   counter = counter < DISCRETE_VALUES ? counter : 0;
   const c = counter++;
   return c.toString(BASE).padStart(4, '0');
-}
-
-/**
- * Generate random block
- * @returns Random block string
- */
-function randomBlock(): string {
-  const random = Math.floor(Math.random() * DISCRETE_VALUES);
-  return random.toString(BASE).padStart(4, '0');
 }
 
 /**

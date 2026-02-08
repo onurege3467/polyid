@@ -138,7 +138,7 @@ export function timeOrdered(prefix?: string): string {
  * @returns Sortable ID string
  */
 export function sortable(): string {
-  const timestamp = now();
+  let timestamp = now();
   const random = randomBytes(4);
   
   // Combine timestamp (6 bytes) + random (4 bytes)

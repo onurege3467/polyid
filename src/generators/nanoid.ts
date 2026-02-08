@@ -4,7 +4,7 @@
  * Default: 21 characters, URL-safe alphabet
  */
 
-import { randomBytes, randomInt } from '../utils/random';
+import { randomBytes } from '../utils/random';
 
 // URL-safe alphabet: A-Za-z0-9_- (64 characters)
 const DEFAULT_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-';

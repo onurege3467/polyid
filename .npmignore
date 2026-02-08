@@ -1,0 +1,34 @@
+# Source files (only dist is needed)
+src/
+*.ts
+!*.d.ts
+
+# Tests
+*.test.ts
+*.spec.ts
+coverage/
+.nyc_output/
+
+# Config files
+.eslintrc.js
+tsconfig.json
+vitest.config.ts
+jest.config.js
+
+# Development
+.github/
+.vscode/
+.idea/
+
+# Build tools
+benchmark/
+tsx/
+
+# Documentation (README is included by default in package.json files)
+# IMPLEMENTATION_SUMMARY.md
+
+# Misc
+*.log
+.env*
+.cache/
+node_modules/

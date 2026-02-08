@@ -5,7 +5,6 @@
  */
 
 import { randomBytes } from '../utils/random';
-import { now } from '../utils/time';
 
 // PushID uses a custom base64-like alphabet (URL-safe)
 const PUSH_CHARS = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';

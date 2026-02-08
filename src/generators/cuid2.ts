@@ -16,19 +16,6 @@ const MAX_LENGTH = 32;
 const MIN_LENGTH = 4;
 
 /**
- * Calculate hash (simple for demo, real CUID2 uses sha3)
- * @param data - Data to hash
- * @returns Hash value
- */
-function hash(data: Uint8Array): number {
-  let h = 0;
-  for (let i = 0; i < data.length; i++) {
-    h = ((h << 5) - h + data[i]) | 0;
-  }
-  return Math.abs(h);
-}
-
-/**
  * Generate entropy
  * @param length - Length of entropy
  * @returns Entropy string

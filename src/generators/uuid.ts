@@ -19,7 +19,6 @@ export const UUID_NAMESPACES = {
 
 // Node ID for v1 (simulated MAC address)
 let nodeId: Uint8Array | null = null;
-let lastV1Timestamp = 0;
 let v1ClockSequence = 0;
 
 /**
@@ -43,6 +42,9 @@ function getClockSequence(): number {
   if (v1ClockSequence === 0) {
     const bytes = randomBytes(2);
     v1ClockSequence = ((bytes[0] << 8) | bytes[1]) & 0x3fff;
+  } else {
+    // Increment clock sequence for each call
+    v1ClockSequence = (v1ClockSequence + 1) & 0x3fff;
   }
   return v1ClockSequence;
 }
@@ -227,19 +229,19 @@ export function v6(): string {
   const bytes = new Uint8Array(16);
   
   // Reordered: high bits first for sortability
-  // Time high (12 bits) + version (4 bits)
-  bytes[0] = ((timeHigh >>> 8) & 0x0f) | 0x60; // version 6
-  bytes[1] = timeHigh & 0xff;
+  // Time high (32 bits) - split across fields per UUID spec
+  bytes[0] = (timeLow >>> 24) & 0xff;
+  bytes[1] = (timeLow >>> 16) & 0xff;
+  bytes[2] = (timeLow >>> 8) & 0xff;
+  bytes[3] = timeLow & 0xff;
   
-  // Time mid (16 bits)
-  bytes[2] = (timeMid >>> 8) & 0xff;
-  bytes[3] = timeMid & 0xff;
+  // Time mid (16 bits) + version
+  bytes[4] = (timeMid >>> 8) & 0xff;
+  bytes[5] = timeMid & 0xff;
   
-  // Time low (32 bits)
-  bytes[4] = (timeLow >>> 24) & 0xff;
-  bytes[5] = (timeLow >>> 16) & 0xff;
-  bytes[6] = (timeLow >>> 8) & 0xff;
-  bytes[7] = timeLow & 0xff;
+  // Time low (partial) + version (4 bits)
+  bytes[6] = ((timeHigh >>> 8) & 0x0f) | 0x60; // version 6
+  bytes[7] = timeHigh & 0xff;
   
   // Clock sequence and variant (2 bytes)
   bytes[8] = ((clockSeq >>> 8) & 0x3f) | 0x80;

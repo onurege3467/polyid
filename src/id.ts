@@ -72,7 +72,7 @@ import { create as createCustomId, createPrefixed, createTimestamped, createNume
 
 // Utilities
 import { randomBytes, randomInt } from './utils/random';
-import { validate as validateUtil, isUUID, isULID, isObjectId, isNanoID, isCUID, isCUID2, isSnowflake, isStripeID, isHash, isHex, isNumeric, isAlphanumeric, isBase32, isBase58, isBase62 } from './utils/validate';
+import { isUUID, isULID, isObjectId, isNanoID, isCUID, isCUID2, isSnowflake, isStripeID, isHash, isHex, isNumeric, isAlphanumeric, isBase32, isBase58, isBase62 } from './utils/validate';
 import { now, EPOCHS } from './utils/time';
 import { hex, hexDecode } from './utils/base';
 
