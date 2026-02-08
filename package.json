@@ -1,5 +1,5 @@
 {
-  "name": "zero-id",
+  "name": "@onurege3467/zero-id",
   "version": "1.0.0",
   "description": "Comprehensive TypeScript ID generation library with 30+ formats",
   "main": "dist/index.js",
