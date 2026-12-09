@@ -4,7 +4,7 @@
  * Format: 41 bits timestamp | 10 bits machine | 12 bits sequence
  */
 
-import { EPOCHS, sleepSync } from '../utils/time';
+import { EPOCHS, nextSlot } from '../utils/time';
 
 // Twitter Snowflake epoch: November 4, 2010
 const DEFAULT_EPOCH = EPOCHS.TWITTER;
@@ -83,39 +83,12 @@ export class Snowflake {
   }
 
   /**
-   * Wait until next millisecond
-   * @returns Next timestamp
-   */
-  private waitNextMillis(): number {
-    let timestamp = this.currentTimestamp();
-    while (timestamp <= this.lastTimestamp) {
-      sleepSync(1);
-      timestamp = this.currentTimestamp();
-    }
-    return timestamp;
-  }
-
-  /**
    * Generate a Snowflake ID
    * @returns Snowflake ID as string
    */
   generate(): string {
-    let timestamp = this.currentTimestamp();
-
-    if (timestamp < this.lastTimestamp) {
-      throw new Error('Clock moved backwards!');
-    }
-
-    if (timestamp === this.lastTimestamp) {
-      this.sequence = (this.sequence + 1) & MAX_SEQUENCE;
-      if (this.sequence === 0) {
-        // Sequence overflow, wait for next millisecond
-        timestamp = this.waitNextMillis();
-      }
-    } else {
-      this.sequence = 0;
-    }
-
+    const [timestamp, seq] = nextSlot(() => this.currentTimestamp(), this.lastTimestamp, this.sequence, MAX_SEQUENCE);
+    this.sequence = seq;
     this.lastTimestamp = timestamp;
 
     // Compose 64-bit ID

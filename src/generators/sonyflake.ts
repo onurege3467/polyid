@@ -4,7 +4,7 @@
  * 64-bit: 39 bits time | 8 bits sequence | 16 bits machine ID
  */
 
-import { EPOCHS, sleepSync } from '../utils/time';
+import { EPOCHS, nextSlot } from '../utils/time';
 import { randomInt } from '../utils/random';
 
 // Sonyflake epoch: January 1, 2014
@@ -60,25 +60,8 @@ function currentTime(): number {
  * @returns Sonyflake ID as string (16 hex characters)
  */
 export function generate(): string {
-  let time = currentTime();
-
-  if (time < lastTime) {
-    throw new Error('Clock moved backwards!');
-  }
-
-  if (time === lastTime) {
-    sequence = (sequence + 1) & MAX_SEQUENCE;
-    if (sequence === 0) {
-      // Sequence overflow: wait for the next time unit and use it
-      while (time <= lastTime) {
-        sleepSync(1);
-        time = currentTime();
-      }
-    }
-  } else {
-    sequence = 0;
-  }
-
+  const [time, seq] = nextSlot(currentTime, lastTime, sequence, MAX_SEQUENCE);
+  sequence = seq;
   lastTime = time;
 
   // Compose 64-bit ID

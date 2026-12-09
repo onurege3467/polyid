@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { id } from './id';
 
 describe('regressions found by stress testing', () => {
@@ -50,5 +50,37 @@ describe('regressions found by stress testing', () => {
     const set = new Set<string>();
     for (let i = 0; i < 2_000; i++) set.add(id.sonyflake());
     expect(set.size).toBe(2_000);
+  });
+
+  it('flake generators survive the clock moving backwards', () => {
+    for (const gen of [id.snowflake, id.discordflake]) {
+      const real = Date.now();
+      let prev = BigInt(gen());
+      const spy = vi.spyOn(Date, 'now').mockReturnValue(real - 5000);
+      try {
+        for (let i = 0; i < 10_000; i++) {
+          const v = BigInt(gen());
+          expect(v > prev).toBe(true);
+          prev = v;
+        }
+      } finally {
+        spy.mockRestore();
+      }
+    }
+  });
+
+  it('sonyflake survives the clock moving backwards', () => {
+    const real = Date.now();
+    let prev = id.sonyflake();
+    const spy = vi.spyOn(Date, 'now').mockReturnValue(real - 5000);
+    try {
+      for (let i = 0; i < 1_000; i++) {
+        const v = id.sonyflake();
+        expect(v > prev).toBe(true);
+        prev = v;
+      }
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

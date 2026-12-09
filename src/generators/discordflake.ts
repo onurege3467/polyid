@@ -4,7 +4,7 @@
  * 64-bit: 41 bits timestamp | 5 bits worker | 5 bits process | 12 bits increment
  */
 
-import { EPOCHS, sleepSync } from '../utils/time';
+import { EPOCHS, nextSlot } from '../utils/time';
 import { randomInt } from '../utils/random';
 
 // Discord epoch: January 1, 2015
@@ -67,25 +67,8 @@ function currentTimestamp(): number {
  * @returns Snowflake ID as string
  */
 export function generate(): string {
-  let timestamp = currentTimestamp();
-
-  if (timestamp < lastTimestamp) {
-    throw new Error('Clock moved backwards!');
-  }
-
-  if (timestamp === lastTimestamp) {
-    increment = (increment + 1) & MAX_INCREMENT;
-    if (increment === 0) {
-      // Increment overflow, wait for next millisecond
-      while (timestamp <= lastTimestamp) {
-        sleepSync(1);
-        timestamp = currentTimestamp();
-      }
-    }
-  } else {
-    increment = 0;
-  }
-
+  const [timestamp, inc] = nextSlot(currentTimestamp, lastTimestamp, increment, MAX_INCREMENT);
+  increment = inc;
   lastTimestamp = timestamp;
 
   // Compose 64-bit ID
