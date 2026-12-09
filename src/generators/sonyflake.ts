@@ -60,7 +60,7 @@ function currentTime(): number {
  * @returns Sonyflake ID as string (16 hex characters)
  */
 export function generate(): string {
-  const time = currentTime();
+  let time = currentTime();
 
   if (time < lastTime) {
     throw new Error('Clock moved backwards!');
@@ -69,10 +69,8 @@ export function generate(): string {
   if (time === lastTime) {
     sequence = (sequence + 1) & MAX_SEQUENCE;
     if (sequence === 0) {
-      // Sequence overflow, wait for next time unit
-      while (time === currentTime()) {
-        // Busy wait
-      }
+      // Sequence overflow: wait for the next time unit and use it
+      while (time <= lastTime) time = currentTime();
     }
   } else {
     sequence = 0;
