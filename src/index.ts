@@ -21,7 +21,7 @@ export const VERSION = '1.0.0';
 
 // Library metadata
 export const metadata = {
-  name: 'idkit',
+  name: 'polyid',
   version: VERSION,
   description: 'Comprehensive TypeScript ID generation library with 30+ formats',
   formats: [
