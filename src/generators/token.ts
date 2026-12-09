@@ -3,7 +3,7 @@
  * API keys, secrets, passwords, and other secure strings
  */
 
-import { randomBytes, randomInt } from '../utils/random';
+import { randomBytes, randomInt, randomString } from '../utils/random';
 
 // Default lengths
 const DEFAULT_TOKEN_LENGTH = 32;
@@ -46,12 +46,7 @@ const WORDS = [
  * @returns Random string
  */
 function generateFromCharset(length: number, charset: string): string {
-  const bytes = randomBytes(length);
-  let result = '';
-  for (let i = 0; i < length; i++) {
-    result += charset[bytes[i] % charset.length];
-  }
-  return result;
+  return randomString(length, charset);
 }
 
 /**

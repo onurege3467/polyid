@@ -3,6 +3,8 @@
  * Configuration-based instance ID generation
  */
 
+import { randomInt } from '../utils/random';
+
 /**
  * Config interface (simplified)
  */
@@ -11,7 +13,7 @@ export interface Config {
   nodeId?: number;
   datacenterId?: number;
   workerId?: number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 /**
@@ -26,7 +28,7 @@ export function generateInstanceId(config: Config): string {
   }
 
   // Generate from node/datacenter/worker IDs
-  const nodeId = config.nodeId ?? config.workerId ?? Math.floor(Math.random() * 1024);
+  const nodeId = config.nodeId ?? config.workerId ?? randomInt(1024);
   const dcId = config.datacenterId ?? 0;
   
   // Create instance ID: hex-encoded combination
@@ -55,5 +57,5 @@ export function getSnowflakeConfig(config: Config): {
  * @returns Machine ID
  */
 export function getSonyflakeMachineId(config: Config): number {
-  return config.nodeId ?? config.workerId ?? Math.floor(Math.random() * 65535);
+  return config.nodeId ?? config.workerId ?? randomInt(65535);
 }

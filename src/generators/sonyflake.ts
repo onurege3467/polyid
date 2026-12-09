@@ -5,6 +5,7 @@
  */
 
 import { EPOCHS } from '../utils/time';
+import { randomInt } from '../utils/random';
 
 // Sonyflake epoch: January 1, 2014
 const SONYFLAKE_EPOCH = EPOCHS.SONYFLAKE;
@@ -23,7 +24,7 @@ const SEQUENCE_SHIFT = MACHINE_ID_BITS;
 const TIME_SHIFT = MACHINE_ID_BITS + SEQUENCE_BITS;
 
 // Module-level state
-let machineId = Math.floor(Math.random() * MAX_MACHINE_ID);
+let machineId = randomInt(MAX_MACHINE_ID);
 let lastTime = 0;
 let sequence = 0;
 

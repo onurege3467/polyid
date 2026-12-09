@@ -21,7 +21,7 @@ function simpleHash(data: Uint8Array, seed = 0): number {
  * Get crypto module (Node.js) or null
  * @returns Crypto module or null
  */
-function getCrypto(): any {
+function getCrypto(): typeof import('crypto') | null {
   if (typeof process !== 'undefined' && process.versions?.node) {
     return require('crypto');
   }
@@ -142,12 +142,14 @@ export function hash(
   length?: number
 ): string {
   switch (algorithm) {
-    case 'md5':
+    case 'md5': {
       const md5Result = md5(data);
       return length ? md5Result.slice(0, length) : md5Result;
-    case 'sha1':
+    }
+    case 'sha1': {
       const sha1Result = sha1(data);
       return length ? sha1Result.slice(0, length) : sha1Result;
+    }
     case 'sha256':
       return sha256(data, length);
     default:

@@ -75,3 +75,22 @@ describe('random', () => {
     });
   });
 });
+
+describe('random security', () => {
+  it('randomInt is never negative and stays in range', () => {
+    for (let i = 0; i < 20000; i++) {
+      const v = randomInt(7);
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThan(7);
+    }
+  });
+
+  it('randomString is unbiased for a 62-char alphabet', () => {
+    const alphabet = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const counts = new Map<string, number>();
+    const s = randomString(620000, alphabet);
+    for (const c of s) counts.set(c, (counts.get(c) ?? 0) + 1);
+    // expected 10000 each; modulo bias would push the first 8 chars to ~12500
+    for (const c of alphabet) expect(Math.abs((counts.get(c) ?? 0) - 10000)).toBeLessThan(600);
+  });
+});

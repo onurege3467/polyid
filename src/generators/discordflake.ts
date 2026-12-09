@@ -5,6 +5,7 @@
  */
 
 import { EPOCHS } from '../utils/time';
+import { randomInt } from '../utils/random';
 
 // Discord epoch: January 1, 2015
 const DISCORD_EPOCH = EPOCHS.DISCORD;
@@ -26,8 +27,8 @@ const WORKER_SHIFT = INCREMENT_BITS + PROCESS_BITS;
 const TIMESTAMP_SHIFT = INCREMENT_BITS + PROCESS_BITS + WORKER_BITS;
 
 // Module-level state
-let workerId = Math.floor(Math.random() * (MAX_WORKER_ID + 1));
-let processId = Math.floor(Math.random() * (MAX_PROCESS_ID + 1));
+let workerId = randomInt(MAX_WORKER_ID + 1);
+let processId = randomInt(MAX_PROCESS_ID + 1);
 let increment = 0;
 let lastTimestamp = -1;
 

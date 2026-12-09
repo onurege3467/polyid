@@ -3,14 +3,14 @@
  * 12-byte identifier: 4 bytes timestamp + 3 bytes machine + 2 bytes process + 3 bytes counter
  */
 
-import { randomBytes } from '../utils/random';
+import { randomBytes, randomInt } from '../utils/random';
 import { hex, hexDecode } from '../utils/base';
 import { nowSeconds } from '../utils/time';
 
 // Module-level state
 let machineId: Uint8Array | null = null;
-let processId: number = (typeof process !== 'undefined' && process.pid) || Math.floor(Math.random() * 65535);
-let counter = Math.floor(Math.random() * 0xffffff);
+const processId: number = (typeof process !== 'undefined' && process.pid) || randomInt(65535);
+let counter = randomInt(0xffffff);
 
 /**
  * Get or generate machine ID (3 bytes)

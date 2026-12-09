@@ -3,9 +3,9 @@
  * Build custom ID formats with various options
  */
 
-import { randomBytes } from '../utils/random';
+import { randomBytes, randomString } from '../utils/random';
 import { now, toISO } from '../utils/time';
-import { base32, base58, base62, hex } from '../utils/base';
+import { base32, hex } from '../utils/base';
 
 /**
  * Custom ID options
@@ -55,12 +55,7 @@ const ALPHABETS = {
  * @returns Random string
  */
 function generateRandom(length: number, alphabet: string): string {
-  const bytes = randomBytes(length);
-  let result = '';
-  for (let i = 0; i < length; i++) {
-    result += alphabet[bytes[i] % alphabet.length];
-  }
-  return result;
+  return randomString(length, alphabet);
 }
 
 /**
@@ -150,10 +145,10 @@ export function create(options: CustomOptions = {}): CustomGenerator {
           randomStr = base32(randomBytes(Math.ceil(length * 5 / 8))).slice(0, length);
           break;
         case 'base58':
-          randomStr = base58(randomBytes(Math.ceil(length * 8 / 11.5))).slice(0, length);
+          randomStr = generateRandom(length, ALPHABETS.base58);
           break;
         case 'base62':
-          randomStr = base62(randomBytes(Math.ceil(length * 8 / 11.5))).slice(0, length);
+          randomStr = generateRandom(length, ALPHABETS.base62);
           break;
         case 'hex':
           randomStr = hex(randomBytes(Math.ceil(length / 2))).slice(0, length);

@@ -17,15 +17,15 @@ let poolOffset = POOL_SIZE;
 
 function getFiller(): Filler {
   if (filler) return filler;
-  const g = globalThis as any;
+  const g = globalThis as { crypto?: { getRandomValues?: (b: Uint8Array) => Uint8Array } };
   if (g.crypto?.getRandomValues) {
     // getRandomValues is limited to 65536 bytes per call
-    filler = (b) => { for (let i = 0; i < b.length; i += 65536) g.crypto.getRandomValues(b.subarray(i, i + 65536)); };
+    filler = (b) => { for (let i = 0; i < b.length; i += 65536) g.crypto!.getRandomValues!(b.subarray(i, i + 65536)); };
   } else if (typeof process !== 'undefined' && process.versions?.node) {
     const c = require('crypto');
     filler = (b) => c.randomFillSync(b);
   } else {
-    filler = (b) => { for (let i = 0; i < b.length; i++) b[i] = (Math.random() * 256) | 0; };
+    throw new Error('zero-id: no cryptographically secure random source (crypto.getRandomValues) available');
   }
   return filler;
 }
@@ -54,13 +54,16 @@ export function randomBytes(size: number): Uint8Array {
  * @returns Random integer
  */
 export function randomInt(max: number): number {
-  if (max <= 0 || !Number.isInteger(max)) {
-    throw new Error('Max must be a positive integer');
+  if (max <= 0 || !Number.isInteger(max) || max > 0x100000000) {
+    throw new Error('Max must be a positive integer <= 2^32');
   }
-
-  const bytes = randomBytes(4);
-  const value = (bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3];
-  return Math.abs(value) % max;
+  // Rejection sampling: discard values in the final partial range to avoid modulo bias
+  const limit = 0x100000000 - (0x100000000 % max);
+  while (true) {
+    const b = randomBytes(4);
+    const v = ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) >>> 0;
+    if (v < limit) return v % max;
+  }
 }
 
 /**
@@ -83,9 +86,17 @@ export function randomIntRange(min: number, max: number): number {
  */
 export function fillRandom(array: Uint8Array | number[], alphabet: string): void {
   const len = alphabet.length;
-  const bytes = randomBytes(array.length);
-  for (let i = 0; i < array.length; i++) {
-    array[i] = alphabet.charCodeAt(bytes[i] % len);
+  if (len < 1 || len > 256) throw new Error('Alphabet length must be 1..256');
+  // Mask to the smallest power of two >= len, reject out-of-range bytes (no modulo bias)
+  const mask = (2 << (31 - Math.clz32((len - 1) | 1))) - 1;
+  const step = Math.ceil((1.6 * mask * array.length) / len) || 1;
+  let i = 0;
+  while (i < array.length) {
+    const bytes = randomBytes(step);
+    for (let j = 0; j < step && i < array.length; j++) {
+      const k = bytes[j] & mask;
+      if (k < len) array[i++] = alphabet.charCodeAt(k);
+    }
   }
 }
 
@@ -97,11 +108,27 @@ export function fillRandom(array: Uint8Array | number[], alphabet: string): void
  */
 export function randomString(length: number, alphabet: string): string {
   if (length <= 0) return '';
-  const chars = new Uint8Array(length);
-  fillRandom(chars, alphabet);
+  const len = alphabet.length;
+  if (len < 1) throw new Error('Alphabet must not be empty');
+  if (len > 256) {
+    let out = '';
+    for (let i = 0; i < length; i++) out += alphabet[randomInt(len)];
+    return out;
+  }
+  // Mask + rejection sampling (no modulo bias); works for any characters in the alphabet
+  const mask = (2 << (31 - Math.clz32((len - 1) | 1))) - 1;
+  const step = Math.ceil((1.6 * mask * length) / len) || 1;
   let out = '';
-  for (let i = 0; i < length; i++) out += String.fromCharCode(chars[i]);
-  return out;
+  while (true) {
+    const bytes = randomBytes(step);
+    for (let j = 0; j < step; j++) {
+      const k = bytes[j] & mask;
+      if (k < len) {
+        out += alphabet[k];
+        if (out.length === length) return out;
+      }
+    }
+  }
 }
 
 /**

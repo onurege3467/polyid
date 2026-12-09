@@ -62,10 +62,9 @@ function bytesToUUID(b: Uint8Array): string {
     H[b[10]] + H[b[11]] + H[b[12]] + H[b[13]] + H[b[14]] + H[b[15]];
 }
 
+const webCrypto = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
 const nativeUUID: (() => string) | null =
-  typeof (globalThis as any).crypto?.randomUUID === 'function'
-    ? () => (globalThis as any).crypto.randomUUID()
-    : null;
+  typeof webCrypto?.randomUUID === 'function' ? () => webCrypto.randomUUID!() : null;
 
 /**
  * Parse UUID string to bytes
