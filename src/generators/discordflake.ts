@@ -4,7 +4,7 @@
  * 64-bit: 41 bits timestamp | 5 bits worker | 5 bits process | 12 bits increment
  */
 
-import { EPOCHS } from '../utils/time';
+import { EPOCHS, sleepSync } from '../utils/time';
 import { randomInt } from '../utils/random';
 
 // Discord epoch: January 1, 2015
@@ -77,10 +77,10 @@ export function generate(): string {
     increment = (increment + 1) & MAX_INCREMENT;
     if (increment === 0) {
       // Increment overflow, wait for next millisecond
-      while (timestamp === currentTimestamp()) {
-        // Busy wait
+      while (timestamp <= lastTimestamp) {
+        sleepSync(1);
+        timestamp = currentTimestamp();
       }
-      timestamp = currentTimestamp();
     }
   } else {
     increment = 0;

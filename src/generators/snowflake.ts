@@ -4,7 +4,7 @@
  * Format: 41 bits timestamp | 10 bits machine | 12 bits sequence
  */
 
-import { EPOCHS } from '../utils/time';
+import { EPOCHS, sleepSync } from '../utils/time';
 
 // Twitter Snowflake epoch: November 4, 2010
 const DEFAULT_EPOCH = EPOCHS.TWITTER;
@@ -89,6 +89,7 @@ export class Snowflake {
   private waitNextMillis(): number {
     let timestamp = this.currentTimestamp();
     while (timestamp <= this.lastTimestamp) {
+      sleepSync(1);
       timestamp = this.currentTimestamp();
     }
     return timestamp;

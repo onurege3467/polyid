@@ -4,7 +4,7 @@
  * 64-bit: 39 bits time | 8 bits sequence | 16 bits machine ID
  */
 
-import { EPOCHS } from '../utils/time';
+import { EPOCHS, sleepSync } from '../utils/time';
 import { randomInt } from '../utils/random';
 
 // Sonyflake epoch: January 1, 2014
@@ -70,7 +70,10 @@ export function generate(): string {
     sequence = (sequence + 1) & MAX_SEQUENCE;
     if (sequence === 0) {
       // Sequence overflow: wait for the next time unit and use it
-      while (time <= lastTime) time = currentTime();
+      while (time <= lastTime) {
+        sleepSync(1);
+        time = currentTime();
+      }
     }
   } else {
     sequence = 0;
