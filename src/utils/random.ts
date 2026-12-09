@@ -17,10 +17,10 @@ let poolOffset = POOL_SIZE;
 
 function getFiller(): Filler {
   if (filler) return filler;
-  const g = globalThis as any;
+  const g = globalThis as { crypto?: { getRandomValues?: (b: Uint8Array) => Uint8Array } };
   if (g.crypto?.getRandomValues) {
     // getRandomValues is limited to 65536 bytes per call
-    filler = (b) => { for (let i = 0; i < b.length; i += 65536) g.crypto.getRandomValues(b.subarray(i, i + 65536)); };
+    filler = (b) => { for (let i = 0; i < b.length; i += 65536) g.crypto!.getRandomValues!(b.subarray(i, i + 65536)); };
   } else if (typeof process !== 'undefined' && process.versions?.node) {
     const c = require('crypto');
     filler = (b) => c.randomFillSync(b);

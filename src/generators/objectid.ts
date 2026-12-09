@@ -9,7 +9,7 @@ import { nowSeconds } from '../utils/time';
 
 // Module-level state
 let machineId: Uint8Array | null = null;
-let processId: number = (typeof process !== 'undefined' && process.pid) || randomInt(65535);
+const processId: number = (typeof process !== 'undefined' && process.pid) || randomInt(65535);
 let counter = randomInt(0xffffff);
 
 /**

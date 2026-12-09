@@ -13,7 +13,7 @@ export interface Config {
   nodeId?: number;
   datacenterId?: number;
   workerId?: number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 /**
