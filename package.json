@@ -1,7 +1,7 @@
 {
-  "name": "@onurege3467/zero-id",
+  "name": "idkit",
   "version": "1.0.0",
-  "description": "Comprehensive TypeScript ID generation library with 30+ formats",
+  "description": "Fast, zero-dependency TypeScript ID toolkit: UUID, NanoID, ULID, KSUID, Snowflake, CUID and 30+ formats",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -46,7 +46,7 @@
     "hash",
     "typescript"
   ],
-  "author": "",
+  "author": "onurege3467",
   "license": "MIT",
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -63,10 +63,13 @@
   },
   "repository": {
     "type": "git",
-    "url": ""
+    "url": "git+https://github.com/onurege3467/zero-id.git"
   },
   "bugs": {
-    "url": ""
+    "url": "https://github.com/onurege3467/zero-id/issues"
   },
-  "homepage": ""
+  "homepage": "https://github.com/onurege3467/zero-id#readme",
+  "publishConfig": {
+    "access": "public"
+  }
 }

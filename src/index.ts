@@ -21,7 +21,7 @@ export const VERSION = '1.0.0';
 
 // Library metadata
 export const metadata = {
-  name: 'zero-id',
+  name: 'idkit',
   version: VERSION,
   description: 'Comprehensive TypeScript ID generation library with 30+ formats',
   formats: [
@@ -40,3 +40,8 @@ export const metadata = {
     'custom',
   ],
 };
+
+// Plugins
+export * from './plugins/zero-helper';
+export * from './plugins/zero-queue';
+export * from './plugins/zero-config';
