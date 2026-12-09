@@ -142,3 +142,21 @@ export function uuidRandomBytes(): Uint8Array {
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
   return bytes;
 }
+
+/**
+ * Node/worker ID for distributed generators (snowflake, sonyflake, discordflake).
+ * Reads POLYID_NODE_ID from the environment when set; otherwise picks a random ID.
+ * Set it per process/instance in multi-node deployments to rule out collisions.
+ * @param max - Inclusive maximum ID
+ */
+export function defaultNodeId(max: number): number {
+  const raw = typeof process !== 'undefined' ? process.env?.POLYID_NODE_ID : undefined;
+  if (raw !== undefined && raw !== '') {
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 0 || n > max) {
+      throw new Error(`POLYID_NODE_ID must be an integer between 0 and ${max}, got "${raw}"`);
+    }
+    return n;
+  }
+  return randomInt(max + 1);
+}

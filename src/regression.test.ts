@@ -83,4 +83,21 @@ describe('regressions found by stress testing', () => {
       spy.mockRestore();
     }
   });
+
+  it('POLYID_NODE_ID pins the node id and rejects bad values', async () => {
+    const { defaultNodeId } = await import('./utils/random');
+    process.env.POLYID_NODE_ID = '37';
+    try {
+      expect(defaultNodeId(1023)).toBe(37);
+      process.env.POLYID_NODE_ID = '5000';
+      expect(() => defaultNodeId(1023)).toThrow();
+      process.env.POLYID_NODE_ID = 'abc';
+      expect(() => defaultNodeId(1023)).toThrow();
+    } finally {
+      delete process.env.POLYID_NODE_ID;
+    }
+    const v = defaultNodeId(1023);
+    expect(v).toBeGreaterThanOrEqual(0);
+    expect(v).toBeLessThanOrEqual(1023);
+  });
 });

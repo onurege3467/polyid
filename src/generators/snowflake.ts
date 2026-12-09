@@ -4,6 +4,7 @@
  * Format: 41 bits timestamp | 10 bits machine | 12 bits sequence
  */
 
+import { defaultNodeId } from '../utils/random';
 import { EPOCHS, nextSlot } from '../utils/time';
 
 // Twitter Snowflake epoch: November 4, 2010
@@ -142,11 +143,18 @@ let defaultSnowflake: Snowflake | null = null;
  * Generate a Snowflake ID using default instance
  * @returns Snowflake ID string
  */
-export function generate(): string {
+function getDefault(): Snowflake {
   if (!defaultSnowflake) {
-    defaultSnowflake = new Snowflake();
+    // 10-bit node: high 5 bits = datacenter, low 5 bits = worker
+    const node = defaultNodeId(MAX_DATACENTER_ID * (MAX_WORKER_ID + 1) + MAX_WORKER_ID);
+    defaultSnowflake = new Snowflake({ datacenterId: node >> WORKER_BITS, workerId: node & MAX_WORKER_ID });
   }
-  return defaultSnowflake.generate();
+  return defaultSnowflake;
+}
+
+export function generate(): string {
+  getDefault();
+  return defaultSnowflake!.generate();
 }
 
 /**
@@ -155,10 +163,7 @@ export function generate(): string {
  * @returns Decoded components
  */
 export function decode(id: string): DecodedSnowflake {
-  if (!defaultSnowflake) {
-    defaultSnowflake = new Snowflake();
-  }
-  return defaultSnowflake.decode(id);
+  return getDefault().decode(id);
 }
 
 /**

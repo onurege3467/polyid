@@ -5,7 +5,7 @@
  */
 
 import { EPOCHS, nextSlot } from '../utils/time';
-import { randomInt } from '../utils/random';
+import { defaultNodeId } from '../utils/random';
 
 // Discord epoch: January 1, 2015
 const DISCORD_EPOCH = EPOCHS.DISCORD;
@@ -27,8 +27,10 @@ const WORKER_SHIFT = INCREMENT_BITS + PROCESS_BITS;
 const TIMESTAMP_SHIFT = INCREMENT_BITS + PROCESS_BITS + WORKER_BITS;
 
 // Module-level state
-let workerId = randomInt(MAX_WORKER_ID + 1);
-let processId = randomInt(MAX_PROCESS_ID + 1);
+// 10-bit node: high 5 bits = worker, low 5 bits = process (POLYID_NODE_ID or random)
+const initialNode = defaultNodeId(((MAX_WORKER_ID + 1) << PROCESS_BITS) - 1);
+let workerId = initialNode >> PROCESS_BITS;
+let processId = initialNode & MAX_PROCESS_ID;
 let increment = 0;
 let lastTimestamp = -1;
 
