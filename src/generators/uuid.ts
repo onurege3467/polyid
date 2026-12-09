@@ -4,7 +4,7 @@
  */
 
 import { randomBytes } from '../utils/random';
-import { hex, hexDecode } from '../utils/base';
+import { hexDecode } from '../utils/base';
 import { now } from '../utils/time';
 
 // UUID namespaces (pre-defined)
@@ -54,16 +54,18 @@ function getClockSequence(): number {
  * @param bytes - 16-byte UUID
  * @returns UUID string
  */
-function bytesToUUID(bytes: Uint8Array): string {
-  const hexStr = hex(bytes);
-  return [
-    hexStr.slice(0, 8),
-    hexStr.slice(8, 12),
-    hexStr.slice(12, 16),
-    hexStr.slice(16, 20),
-    hexStr.slice(20, 32),
-  ].join('-');
+const H: string[] = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'));
+
+function bytesToUUID(b: Uint8Array): string {
+  return H[b[0]] + H[b[1]] + H[b[2]] + H[b[3]] + '-' + H[b[4]] + H[b[5]] + '-' +
+    H[b[6]] + H[b[7]] + '-' + H[b[8]] + H[b[9]] + '-' +
+    H[b[10]] + H[b[11]] + H[b[12]] + H[b[13]] + H[b[14]] + H[b[15]];
 }
+
+const nativeUUID: (() => string) | null =
+  typeof (globalThis as any).crypto?.randomUUID === 'function'
+    ? () => (globalThis as any).crypto.randomUUID()
+    : null;
 
 /**
  * Parse UUID string to bytes
@@ -168,6 +170,7 @@ export function v3(name: string, namespace: string): string {
  * @returns UUID v4 string
  */
 export function v4(): string {
+  if (nativeUUID) return nativeUUID();
   const bytes = randomBytes(16);
   
   // Set version (4) and variant bits

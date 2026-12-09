@@ -8,28 +8,44 @@
  * @param size - Number of bytes to generate
  * @returns Uint8Array of random bytes
  */
+// Pooled CSPRNG: one syscall fills a large buffer, many small requests are served from it.
+const POOL_SIZE = 16 * 1024;
+type Filler = (buf: Uint8Array) => void;
+let filler: Filler | null = null;
+let pool: Uint8Array | null = null;
+let poolOffset = POOL_SIZE;
+
+function getFiller(): Filler {
+  if (filler) return filler;
+  const g = globalThis as any;
+  if (g.crypto?.getRandomValues) {
+    // getRandomValues is limited to 65536 bytes per call
+    filler = (b) => { for (let i = 0; i < b.length; i += 65536) g.crypto.getRandomValues(b.subarray(i, i + 65536)); };
+  } else if (typeof process !== 'undefined' && process.versions?.node) {
+    const c = require('crypto');
+    filler = (b) => c.randomFillSync(b);
+  } else {
+    filler = (b) => { for (let i = 0; i < b.length; i++) b[i] = (Math.random() * 256) | 0; };
+  }
+  return filler;
+}
+
 export function randomBytes(size: number): Uint8Array {
   if (typeof size !== 'number' || size < 0 || !Number.isInteger(size)) {
     throw new Error('Size must be a non-negative integer');
   }
-
-  // Node.js environment
-  if (typeof process !== 'undefined' && process.versions?.node) {
-    const crypto = require('crypto');
-    return new Uint8Array(crypto.randomBytes(size));
+  if (size > POOL_SIZE >> 2) {
+    const out = new Uint8Array(size);
+    getFiller()(out);
+    return out;
   }
-
-  // Browser environment
-  if (typeof globalThis !== 'undefined' && globalThis.crypto) {
-    return globalThis.crypto.getRandomValues(new Uint8Array(size));
+  if (!pool) pool = new Uint8Array(POOL_SIZE);
+  if (poolOffset + size > POOL_SIZE) {
+    getFiller()(pool);
+    poolOffset = 0;
   }
-
-  // Fallback (not cryptographically secure - should not be used in production)
-  const bytes = new Uint8Array(size);
-  for (let i = 0; i < size; i++) {
-    bytes[i] = Math.floor(Math.random() * 256);
-  }
-  return bytes;
+  // slice() copies so callers may freely mutate/keep the result
+  return pool.slice(poolOffset, (poolOffset += size));
 }
 
 /**
@@ -83,7 +99,9 @@ export function randomString(length: number, alphabet: string): string {
   if (length <= 0) return '';
   const chars = new Uint8Array(length);
   fillRandom(chars, alphabet);
-  return String.fromCharCode(...chars);
+  let out = '';
+  for (let i = 0; i < length; i++) out += String.fromCharCode(chars[i]);
+  return out;
 }
 
 /**

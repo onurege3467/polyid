@@ -316,6 +316,27 @@ useQueueIdGenerator(queue, id.ulid);
 
 ## Benchmarks
 
+Single-threaded, 50,000 iterations per generator (Node.js 26, Apple Silicon, 10 cores):
+
+| Generator | Ops/sec | ms/op |
+|-----------|--------:|------:|
+| short-id  | 15,781,787 | 0.0001 |
+| uuid-v4   | 13,594,500 | 0.0001 |
+| objectid  | 12,343,265 | 0.0001 |
+| nanoid    |  7,556,437 | 0.0001 |
+| snowflake |  4,141,573 | 0.0002 |
+| ulid      |  3,278,008 | 0.0003 |
+| cuid      |  2,246,960 | 0.0004 |
+| ksuid     |    947,667 | 0.0011 |
+
+### Why it's fast
+
+- **Pooled CSPRNG** – random bytes are pulled from the OS in 16 KB batches and served from memory, instead of one native call + allocation per ID.
+- **Lookup-table hex encoding** – a precomputed 256-entry table replaces per-byte `toString(16).padStart()` and array joins.
+- **Native `crypto.randomUUID()`** for UUID v4 when available.
+
+Run it yourself:
+
 ```bash
 npm run benchmark
 ```

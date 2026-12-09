@@ -346,10 +346,12 @@ export function base64urlDecode(str: string): Uint8Array {
  * @param bytes - Uint8Array to encode
  * @returns Hex string
  */
+const HEX_TABLE: string[] = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'));
+
 export function hex(bytes: Uint8Array): string {
-  return Array.from(bytes)
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) out += HEX_TABLE[bytes[i]];
+  return out;
 }
 
 /**
