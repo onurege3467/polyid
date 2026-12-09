@@ -3,7 +3,7 @@
  * Stripe-style prefixed IDs (cus_123, prod_456, etc.)
  */
 
-import { randomBytes } from '../utils/random';
+import { randomString } from '../utils/random';
 
 // Common Stripe prefixes
 export const STRIPE_PREFIXES = {
@@ -58,14 +58,7 @@ const DEFAULT_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQR
  * @param alphabet - Alphabet to use
  * @returns Random string
  */
-function randomString(length: number, alphabet: string): string {
-  const bytes = randomBytes(length);
-  let result = '';
-  for (let i = 0; i < length; i++) {
-    result += alphabet[bytes[i] % alphabet.length];
-  }
-  return result;
-}
+
 
 /**
  * Generate a Stripe-style ID

@@ -3,7 +3,7 @@
  * Short, URL-friendly unique IDs (7-8 characters by default)
  */
 
-import { randomBytes } from '../utils/random';
+import { randomString } from '../utils/random';
 
 // Default alphabet: URL-safe characters
 const DEFAULT_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -19,14 +19,7 @@ export function generate(length = DEFAULT_LENGTH, alphabet = DEFAULT_ALPHABET): 
   if (length < 1) return '';
   if (alphabet.length < 2) throw new Error('Alphabet must have at least 2 characters');
   
-  const bytes = randomBytes(length);
-  let id = '';
-  
-  for (let i = 0; i < length; i++) {
-    id += alphabet[bytes[i] % alphabet.length];
-  }
-  
-  return id;
+  return randomString(length, alphabet);
 }
 
 /**

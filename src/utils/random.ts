@@ -108,11 +108,27 @@ export function fillRandom(array: Uint8Array | number[], alphabet: string): void
  */
 export function randomString(length: number, alphabet: string): string {
   if (length <= 0) return '';
-  const chars = new Uint8Array(length);
-  fillRandom(chars, alphabet);
+  const len = alphabet.length;
+  if (len < 1) throw new Error('Alphabet must not be empty');
+  if (len > 256) {
+    let out = '';
+    for (let i = 0; i < length; i++) out += alphabet[randomInt(len)];
+    return out;
+  }
+  // Mask + rejection sampling (no modulo bias); works for any characters in the alphabet
+  const mask = (2 << (31 - Math.clz32((len - 1) | 1))) - 1;
+  const step = Math.ceil((1.6 * mask * length) / len) || 1;
   let out = '';
-  for (let i = 0; i < length; i++) out += String.fromCharCode(chars[i]);
-  return out;
+  while (true) {
+    const bytes = randomBytes(step);
+    for (let j = 0; j < step; j++) {
+      const k = bytes[j] & mask;
+      if (k < len) {
+        out += alphabet[k];
+        if (out.length === length) return out;
+      }
+    }
+  }
 }
 
 /**
