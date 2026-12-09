@@ -204,15 +204,17 @@ id.hash('data', 'sha256');
 
 ```typescript
 // API token
-id.token();           // 32 chars, URL-safe
+id.token();           // 43 chars, URL-safe, 258 bits
 id.token(64);         // Custom length
+id.token(16, { allowWeak: true }); // below 128 bits must be opted into
+id.apiKey('sk');      // 'sk_' + 43 alphanumeric chars (256 bits)
 
 // Secret key
-id.secret();          // 64 chars, high entropy
+id.secret();          // 64 chars, 413 bits
 
 // Password
-id.password();        // 16 chars, mixed
-id.password(20);      // Custom length
+id.password();        // 22 chars, mixed, 142 bits
+id.password(16);      // Custom length (minimum 64 bits = 11 chars)
 
 // Pronounceable
 id.pronounceable();   // Consonant-vowel pattern

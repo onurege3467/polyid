@@ -108,4 +108,14 @@ describe('regressions found by stress testing', () => {
     expect(words).toHaveLength(6);
     for (const w of words) expect(WORDLIST).toContain(w);
   });
+
+  it('secrets default to >= 256 bits and refuse weak lengths', () => {
+    expect(id.token()).toHaveLength(43);
+    expect(id.apiKey('sk')).toMatch(/^sk_[A-Za-z0-9]{43}$/);
+    expect(id.password()).toHaveLength(22);
+    expect(() => id.token(16)).toThrow(/128-bit minimum/);
+    expect(() => id.secret(10)).toThrow();
+    expect(() => id.password(8)).toThrow();
+    expect(id.token(16, { allowWeak: true })).toHaveLength(16);
+  });
 });
