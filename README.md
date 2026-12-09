@@ -1,18 +1,43 @@
-# polyid
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/final-lockup-dark.svg">
+    <img alt="polyid" src=".github/assets/final-lockup.svg" width="380">
+  </picture>
+</p>
 
-[![npm](https://img.shields.io/npm/v/polyid)](https://www.npmjs.com/package/polyid) [![CI](https://github.com/onurege3467/zero-id/actions/workflows/ci.yml/badge.svg)](https://github.com/onurege3467/zero-id/actions/workflows/ci.yml)
+<p align="center">
+  <b>Every ID format you need. One tiny, zero-dependency library.</b><br>
+  UUID · NanoID · ULID · KSUID · Snowflake · CUID · ObjectId · and 25+ more
+</p>
 
-A comprehensive TypeScript ID generation library with 30+ formats. Zero dependencies, browser and Node.js compatible, fully typed.
+<p align="center">
+  <a href="https://www.npmjs.com/package/polyid"><img src="https://img.shields.io/npm/v/polyid?color=7C3AED&label=npm" alt="npm version"></a>
+  <a href="https://github.com/onurege3467/zero-id/actions/workflows/ci.yml"><img src="https://github.com/onurege3467/zero-id/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://bundlephobia.com/package/polyid"><img src="https://img.shields.io/bundlephobia/minzip/polyid?color=7C3AED&label=size" alt="bundle size"></a>
+  <img src="https://img.shields.io/badge/dependencies-0-7C3AED" alt="zero dependencies">
+  <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-16131F" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="#installation">Install</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#id-formats">Formats</a> ·
+  <a href="#benchmarks">Benchmarks</a>
+</p>
+
+---
 
 ## Features
 
-- **30+ ID Formats**: UUID, NanoID, ULID, KSUID, Snowflake, CUID, and more
-- **Zero Dependencies**: Uses native crypto APIs only
-- **TypeScript First**: Full type safety with strict mode
-- **Tree-Shakeable**: Import only what you need
-- **Browser & Node**: Works everywhere
-- **Fast**: Optimized for performance
-- **Secure**: Cryptographically secure random generation
+| | |
+|---|---|
+| 🧩 **30+ formats** | UUID v1–v7, NanoID, ULID, KSUID, Snowflake, CUID/CUID2, ObjectId, Stripe-style, hashes, tokens… |
+| ⚡ **Fast** | Pooled CSPRNG and lookup-table encoding — up to **15M+ IDs/sec** on a single thread |
+| 🔐 **Secure** | Crypto-grade randomness only, unbiased (rejection-sampled) alphabets, no `Math.random` fallback |
+| 📦 **Zero dependencies** | Native `crypto` APIs only; tree-shakeable ESM + CJS builds |
+| 🌐 **Runs everywhere** | Node.js and modern browsers |
+| 🛡️ **Typed** | Written in strict TypeScript, ships its own types |
 
 ## Installation
 
@@ -318,18 +343,18 @@ useQueueIdGenerator(queue, id.ulid);
 
 ## Benchmarks
 
-Single-threaded, 50,000 iterations per generator (Node.js 26, Apple Silicon, 10 cores):
+Single thread, 50,000 iterations per generator (Node.js 26, Apple Silicon):
 
-| Generator | Ops/sec | ms/op |
-|-----------|--------:|------:|
-| short-id  | 15,781,787 | 0.0001 |
-| uuid-v4   | 13,594,500 | 0.0001 |
-| objectid  | 12,343,265 | 0.0001 |
-| nanoid    |  7,556,437 | 0.0001 |
-| snowflake |  4,141,573 | 0.0002 |
-| ulid      |  3,278,008 | 0.0003 |
-| cuid      |  2,246,960 | 0.0004 |
-| ksuid     |    947,667 | 0.0011 |
+| Generator | Ops/sec | |
+|-----------|--------:|---|
+| short-id  | 15.8M | `████████████████████` |
+| uuid-v4   | 13.6M | `█████████████████   ` |
+| objectid  | 12.3M | `████████████████    ` |
+| nanoid    |  7.6M | `██████████          ` |
+| snowflake |  4.1M | `█████               ` |
+| ulid      |  3.3M | `████                ` |
+| cuid      |  2.2M | `███                 ` |
+| ksuid     |  0.9M | `█                   ` |
 
 ### Why it's fast
 
