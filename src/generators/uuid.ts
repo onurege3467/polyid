@@ -5,6 +5,7 @@
 
 import { randomBytes } from '../utils/random';
 import { hexDecode } from '../utils/base';
+import { digest } from '../utils/hashes';
 import { now } from '../utils/time';
 
 // UUID namespaces (pre-defined)
@@ -159,15 +160,7 @@ export function v3(name: string, namespace: string): string {
   data.set(nsBytes);
   data.set(nameBytes, nsBytes.length);
   
-  // Use Node.js crypto for MD5
-  let hash: Uint8Array;
-  if (typeof process !== 'undefined' && process.versions?.node) {
-    const crypto = require('crypto');
-    hash = new Uint8Array(crypto.createHash('md5').update(Buffer.from(data)).digest());
-  } else {
-    // Browser fallback - use simple hash (not real MD5 for browser)
-    hash = simpleHash(data, 16);
-  }
+  const hash = digest('md5', data);
   
   // Set version (3) and variant bits
   hash[6] = (hash[6] & 0x0f) | 0x30;
@@ -205,15 +198,7 @@ export function v5(name: string, namespace: string): string {
   data.set(nsBytes);
   data.set(nameBytes, nsBytes.length);
   
-  // Use Node.js crypto for SHA1
-  let hash: Uint8Array;
-  if (typeof process !== 'undefined' && process.versions?.node) {
-    const crypto = require('crypto');
-    hash = new Uint8Array(crypto.createHash('sha1').update(Buffer.from(data)).digest());
-  } else {
-    // Browser fallback
-    hash = simpleHash(data, 20);
-  }
+  const hash = digest('sha1', data);
   
   // Set version (5) and variant bits
   hash[6] = (hash[6] & 0x0f) | 0x50;
@@ -282,18 +267,6 @@ export function v7(): string {
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
 
   return bytesToUUID(bytes);
-}
-
-/**
- * Simple hash function for browser fallback
- * Not cryptographically secure - for demo purposes only
- */
-function simpleHash(data: Uint8Array, length: number): Uint8Array {
-  const result = new Uint8Array(length);
-  for (let i = 0; i < data.length; i++) {
-    result[i % length] = (result[i % length] + data[i] * 31) & 0xff;
-  }
-  return result;
 }
 
 /**
