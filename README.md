@@ -120,7 +120,7 @@ id.ulidMonotonic();  // Same-ms ordering guarantee
 // KSUID (27 chars, K-sortable)
 id.ksuid();
 
-// Twitter Snowflake (distributed)
+// Twitter Snowflake (distributed — see "Running on multiple nodes" below)
 id.snowflake();
 
 // Sonyflake (Sony's version)
@@ -142,6 +142,20 @@ id.ordered();
 // COMB GUID (SQL Server optimized)
 id.comb();
 ```
+
+#### Running on multiple nodes
+
+Snowflake, Sonyflake and Discord snowflakes reserve a few bits for a node ID. Without one, each
+process picks a random node ID, which is safe for a handful of processes but can collide at scale.
+Give every process or container its own ID:
+
+```bash
+POLYID_NODE_ID=7 node server.js   # snowflake/discordflake: 0–1023, sonyflake: 0–65535
+```
+
+Purely random formats (UUID v4/v7, NanoID, ULID, KSUID, CUID2, ObjectId, tokens) need no setup.
+If the system clock moves backwards, flake generators keep counting on a logical clock instead of
+throwing, so IDs stay unique and ordered.
 
 ### Secure / Collision-Resistant
 
