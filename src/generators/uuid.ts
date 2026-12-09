@@ -245,10 +245,27 @@ export function v6(): string {
  * Generate UUID v7 (time-sortable, modern)
  * @returns UUID v7 string
  */
+// v7 monotonic state: 12-bit rand_a acts as a counter within the same millisecond (RFC 9562 §6.2 method 1)
+let v7LastMs = -1;
+let v7Seq = 0;
+
 export function v7(): string {
-  const timestamp = now();
+  let timestamp = now();
   const bytes = randomBytes(16);
-  
+
+  if (timestamp <= v7LastMs) {
+    timestamp = v7LastMs;
+    if (++v7Seq > 0xfff) {
+      // counter exhausted: borrow the next millisecond
+      timestamp = ++v7LastMs;
+      v7Seq = bytes[7] & 0x7ff;
+    }
+  } else {
+    // fresh random start, top bit clear to leave room for increments
+    v7Seq = ((bytes[6] & 0x07) << 8) | bytes[7];
+  }
+  v7LastMs = timestamp;
+
   // Timestamp (48 bits, big-endian) in first 6 bytes
   bytes[0] = Math.floor(timestamp / 0x10000000000) & 0xff;
   bytes[1] = Math.floor(timestamp / 0x100000000) & 0xff;
@@ -256,13 +273,14 @@ export function v7(): string {
   bytes[3] = (timestamp >>> 16) & 0xff;
   bytes[4] = (timestamp >>> 8) & 0xff;
   bytes[5] = timestamp & 0xff;
-  
-  // Version (4 bits) in byte 6
-  bytes[6] = (bytes[6] & 0x0f) | 0x70;
-  
+
+  // Version 7 + 12-bit counter
+  bytes[6] = 0x70 | (v7Seq >>> 8);
+  bytes[7] = v7Seq & 0xff;
+
   // Variant (2 bits) in byte 8
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  
+
   return bytesToUUID(bytes);
 }
 
