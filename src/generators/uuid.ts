@@ -35,18 +35,33 @@ function getNodeId(): Uint8Array {
 }
 
 /**
- * Get clock sequence for v1
- * @returns 14-bit clock sequence
+ * Clock sequence for v1/v6: random once, bumped only if the clock moves backwards (RFC 9562 §6.1)
  */
 function getClockSequence(): number {
   if (v1ClockSequence === 0) {
     const bytes = randomBytes(2);
-    v1ClockSequence = ((bytes[0] << 8) | bytes[1]) & 0x3fff;
-  } else {
-    // Increment clock sequence for each call
-    v1ClockSequence = (v1ClockSequence + 1) & 0x3fff;
+    v1ClockSequence = (((bytes[0] << 8) | bytes[1]) & 0x3fff) || 1;
   }
   return v1ClockSequence;
+}
+
+// 60-bit Gregorian timestamp (100 ns units) with a sub-millisecond counter so
+// consecutive calls in the same millisecond never repeat.
+let lastMs = -1;
+let subMs = 0;
+function gregorianTime(): bigint {
+  let ms = now();
+  if (ms === lastMs) {
+    if (++subMs > 9999) {
+      while (ms <= lastMs) ms = now();
+      subMs = 0;
+    }
+  } else {
+    if (ms < lastMs) v1ClockSequence = ((getClockSequence() + 1) & 0x3fff) || 1;
+    subMs = 0;
+  }
+  lastMs = ms;
+  return BigInt(ms) * 10000n + BigInt(subMs) + 122192928000000000n;
 }
 
 /**
@@ -94,11 +109,8 @@ export function validate(uuid: string): boolean {
  * @returns UUID v1 string
  */
 export function v1(): string {
-  const timestamp = now();
-  
   // UUID timestamp is in 100-nanosecond intervals since Oct 15, 1582
-  const gregorianOffset = 122192928000000000n;
-  const uuidTimestamp = BigInt(timestamp) * 10000n + gregorianOffset;
+  const uuidTimestamp = gregorianTime();
   
   const timeLow = Number(uuidTimestamp & 0xffffffffn);
   const timeMid = Number((uuidTimestamp >> 32n) & 0xffffn);
@@ -215,43 +227,17 @@ export function v5(name: string, namespace: string): string {
  * @returns UUID v6 string
  */
 export function v6(): string {
-  const timestamp = now();
-  
-  // UUID timestamp is in 100-nanosecond intervals since Oct 15, 1582
-  const gregorianOffset = 122192928000000000n;
-  const uuidTimestamp = BigInt(timestamp) * 10000n + gregorianOffset;
-  
-  const timeLow = Number(uuidTimestamp & 0xffffffffn);
-  const timeMid = Number((uuidTimestamp >> 32n) & 0xffffn);
-  const timeHigh = Number((uuidTimestamp >> 48n) & 0x0fffn);
-  
+  // RFC 9562 v6: the 60-bit timestamp is stored most-significant first, so IDs sort by time
+  const ts = gregorianTime();
   const clockSeq = getClockSequence();
-  const node = getNodeId();
-  
   const bytes = new Uint8Array(16);
-  
-  // Reordered: high bits first for sortability
-  // Time high (32 bits) - split across fields per UUID spec
-  bytes[0] = (timeLow >>> 24) & 0xff;
-  bytes[1] = (timeLow >>> 16) & 0xff;
-  bytes[2] = (timeLow >>> 8) & 0xff;
-  bytes[3] = timeLow & 0xff;
-  
-  // Time mid (16 bits) + version
-  bytes[4] = (timeMid >>> 8) & 0xff;
-  bytes[5] = timeMid & 0xff;
-  
-  // Time low (partial) + version (4 bits)
-  bytes[6] = ((timeHigh >>> 8) & 0x0f) | 0x60; // version 6
-  bytes[7] = timeHigh & 0xff;
-  
-  // Clock sequence and variant (2 bytes)
+  const high = ts >> 12n; // top 48 bits
+  for (let i = 5; i >= 0; i--) bytes[5 - i] = Number((high >> BigInt(i * 8)) & 0xffn);
+  bytes[6] = 0x60 | Number((ts >> 8n) & 0x0fn);
+  bytes[7] = Number(ts & 0xffn);
   bytes[8] = ((clockSeq >>> 8) & 0x3f) | 0x80;
   bytes[9] = clockSeq & 0xff;
-  
-  // Node (6 bytes)
-  bytes.set(node, 10);
-  
+  bytes.set(getNodeId(), 10);
   return bytesToUUID(bytes);
 }
 
