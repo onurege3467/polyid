@@ -4,7 +4,7 @@
  * Format: c + 24 lowercase alphanumeric characters
  */
 
-import { randomBytes } from '../utils/random';
+import { randomBytes, randomInt } from '../utils/random';
 
 // CUID uses base36
 const BASE = 36;
@@ -55,7 +55,7 @@ function fingerprint(): string {
   if (typeof process !== 'undefined') {
     fp = (process.pid || 0).toString(BASE).slice(0, 4).padStart(2, '0');
   } else {
-    fp = Math.floor(Math.random() * 1296).toString(BASE).padStart(2, '0');
+    fp = randomInt(1296).toString(BASE).padStart(2, '0');
   }
   return fp;
 }
