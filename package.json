@@ -63,12 +63,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/onurege3467/zero-id.git"
+    "url": "git+https://github.com/onurege3467/polyid.git"
   },
   "bugs": {
-    "url": "https://github.com/onurege3467/zero-id/issues"
+    "url": "https://github.com/onurege3467/polyid/issues"
   },
-  "homepage": "https://github.com/onurege3467/zero-id#readme",
+  "homepage": "https://github.com/onurege3467/polyid#readme",
   "publishConfig": {
     "access": "public"
   }
