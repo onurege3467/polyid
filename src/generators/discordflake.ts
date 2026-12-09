@@ -4,8 +4,8 @@
  * 64-bit: 41 bits timestamp | 5 bits worker | 5 bits process | 12 bits increment
  */
 
-import { EPOCHS } from '../utils/time';
-import { randomInt } from '../utils/random';
+import { EPOCHS, nextSlot } from '../utils/time';
+import { defaultNodeId } from '../utils/random';
 
 // Discord epoch: January 1, 2015
 const DISCORD_EPOCH = EPOCHS.DISCORD;
@@ -27,8 +27,10 @@ const WORKER_SHIFT = INCREMENT_BITS + PROCESS_BITS;
 const TIMESTAMP_SHIFT = INCREMENT_BITS + PROCESS_BITS + WORKER_BITS;
 
 // Module-level state
-let workerId = randomInt(MAX_WORKER_ID + 1);
-let processId = randomInt(MAX_PROCESS_ID + 1);
+// 10-bit node: high 5 bits = worker, low 5 bits = process (POLYID_NODE_ID or random)
+const initialNode = defaultNodeId(((MAX_WORKER_ID + 1) << PROCESS_BITS) - 1);
+let workerId = initialNode >> PROCESS_BITS;
+let processId = initialNode & MAX_PROCESS_ID;
 let increment = 0;
 let lastTimestamp = -1;
 
@@ -67,25 +69,8 @@ function currentTimestamp(): number {
  * @returns Snowflake ID as string
  */
 export function generate(): string {
-  let timestamp = currentTimestamp();
-
-  if (timestamp < lastTimestamp) {
-    throw new Error('Clock moved backwards!');
-  }
-
-  if (timestamp === lastTimestamp) {
-    increment = (increment + 1) & MAX_INCREMENT;
-    if (increment === 0) {
-      // Increment overflow, wait for next millisecond
-      while (timestamp === currentTimestamp()) {
-        // Busy wait
-      }
-      timestamp = currentTimestamp();
-    }
-  } else {
-    increment = 0;
-  }
-
+  const [timestamp, inc] = nextSlot(currentTimestamp, lastTimestamp, increment, MAX_INCREMENT);
+  increment = inc;
   lastTimestamp = timestamp;
 
   // Compose 64-bit ID
@@ -111,7 +96,7 @@ export function decode(id: string): {
 } {
   const bigId = BigInt(id);
 
-  const timestamp = Number((bigId >> BigInt(TIMESTAMP_SHIFT)) & BigInt((1 << TIMESTAMP_BITS) - 1));
+  const timestamp = Number((bigId >> BigInt(TIMESTAMP_SHIFT)) & ((BigInt(1) << BigInt(TIMESTAMP_BITS)) - BigInt(1)));
   const wid = Number((bigId >> BigInt(WORKER_SHIFT)) & BigInt(MAX_WORKER_ID));
   const pid = Number((bigId >> BigInt(PROCESS_SHIFT)) & BigInt(MAX_PROCESS_ID));
   const inc = Number(bigId & BigInt(MAX_INCREMENT));

@@ -4,7 +4,8 @@
  * Format: 41 bits timestamp | 10 bits machine | 12 bits sequence
  */
 
-import { EPOCHS } from '../utils/time';
+import { defaultNodeId } from '../utils/random';
+import { EPOCHS, nextSlot } from '../utils/time';
 
 // Twitter Snowflake epoch: November 4, 2010
 const DEFAULT_EPOCH = EPOCHS.TWITTER;
@@ -83,38 +84,12 @@ export class Snowflake {
   }
 
   /**
-   * Wait until next millisecond
-   * @returns Next timestamp
-   */
-  private waitNextMillis(): number {
-    let timestamp = this.currentTimestamp();
-    while (timestamp <= this.lastTimestamp) {
-      timestamp = this.currentTimestamp();
-    }
-    return timestamp;
-  }
-
-  /**
    * Generate a Snowflake ID
    * @returns Snowflake ID as string
    */
   generate(): string {
-    let timestamp = this.currentTimestamp();
-
-    if (timestamp < this.lastTimestamp) {
-      throw new Error('Clock moved backwards!');
-    }
-
-    if (timestamp === this.lastTimestamp) {
-      this.sequence = (this.sequence + 1) & MAX_SEQUENCE;
-      if (this.sequence === 0) {
-        // Sequence overflow, wait for next millisecond
-        timestamp = this.waitNextMillis();
-      }
-    } else {
-      this.sequence = 0;
-    }
-
+    const [timestamp, seq] = nextSlot(() => this.currentTimestamp(), this.lastTimestamp, this.sequence, MAX_SEQUENCE);
+    this.sequence = seq;
     this.lastTimestamp = timestamp;
 
     // Compose 64-bit ID
@@ -135,7 +110,7 @@ export class Snowflake {
   decode(id: string): DecodedSnowflake {
     const bigId = BigInt(id);
 
-    const timestamp = Number((bigId >> BigInt(TIMESTAMP_SHIFT)) & BigInt((1 << TIMESTAMP_BITS) - 1));
+    const timestamp = Number((bigId >> BigInt(TIMESTAMP_SHIFT)) & ((BigInt(1) << BigInt(TIMESTAMP_BITS)) - BigInt(1)));
     const datacenterId = Number((bigId >> BigInt(DATACENTER_SHIFT)) & BigInt(MAX_DATACENTER_ID));
     const workerId = Number((bigId >> BigInt(WORKER_SHIFT)) & BigInt(MAX_WORKER_ID));
     const sequence = Number(bigId & BigInt(MAX_SEQUENCE));
@@ -168,11 +143,18 @@ let defaultSnowflake: Snowflake | null = null;
  * Generate a Snowflake ID using default instance
  * @returns Snowflake ID string
  */
-export function generate(): string {
+function getDefault(): Snowflake {
   if (!defaultSnowflake) {
-    defaultSnowflake = new Snowflake();
+    // 10-bit node: high 5 bits = datacenter, low 5 bits = worker
+    const node = defaultNodeId(MAX_DATACENTER_ID * (MAX_WORKER_ID + 1) + MAX_WORKER_ID);
+    defaultSnowflake = new Snowflake({ datacenterId: node >> WORKER_BITS, workerId: node & MAX_WORKER_ID });
   }
-  return defaultSnowflake.generate();
+  return defaultSnowflake;
+}
+
+export function generate(): string {
+  getDefault();
+  return defaultSnowflake!.generate();
 }
 
 /**
@@ -181,10 +163,7 @@ export function generate(): string {
  * @returns Decoded components
  */
 export function decode(id: string): DecodedSnowflake {
-  if (!defaultSnowflake) {
-    defaultSnowflake = new Snowflake();
-  }
-  return defaultSnowflake.decode(id);
+  return getDefault().decode(id);
 }
 
 /**

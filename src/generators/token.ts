@@ -4,11 +4,31 @@
  */
 
 import { randomBytes, randomInt, randomString } from '../utils/random';
+import { WORDLIST } from './wordlist';
 
 // Default lengths
-const DEFAULT_TOKEN_LENGTH = 32;
-const DEFAULT_SECRET_LENGTH = 64;
-const DEFAULT_PASSWORD_LENGTH = 16;
+// Defaults target >= 256 bits for machine secrets (>= 128 bits against Grover-style quantum search)
+const DEFAULT_TOKEN_LENGTH = 43; // 43 x 6 bits (URL-safe) = 258 bits
+const DEFAULT_API_KEY_LENGTH = 43; // 43 x 5.95 bits (alphanumeric) = 256 bits
+const DEFAULT_SECRET_LENGTH = 64; // 64 x 6.46 bits = 413 bits
+const DEFAULT_PASSWORD_LENGTH = 22; // 22 x 6.46 bits = 142 bits
+
+// Minimum strength; shorter requests throw unless { allowWeak: true }
+export const MIN_SECRET_BITS = 128;
+export const MIN_PASSWORD_BITS = 64;
+
+export interface StrengthOptions {
+  /** Allow output below the minimum strength (e.g. for legacy formats) */
+  allowWeak?: boolean;
+}
+
+function assertStrength(name: string, length: number, charsetSize: number, minBits: number, opts?: StrengthOptions): void {
+  const bits = length * Math.log2(charsetSize);
+  if (!opts?.allowWeak && bits < minBits) {
+    const need = Math.ceil(minBits / Math.log2(charsetSize));
+    throw new Error(`${name}: ${length} chars = ${bits.toFixed(0)} bits, below the ${minBits}-bit minimum. Use >= ${need} chars or pass { allowWeak: true }.`);
+  }
+}
 
 // Character sets
 const ALPHANUMERIC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -22,22 +42,6 @@ const SAFE_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz'; //
 const CONSONANTS = 'bcdfghjklmnpqrstvwxz';
 const VOWELS = 'aeiouy';
 
-// Word list for memorable passwords
-const WORDS = [
-  'apple', 'banana', 'cherry', 'date', 'elderberry', 'fig', 'grape', 'honeydew',
-  'kiwi', 'lemon', 'mango', 'nectarine', 'orange', 'papaya', 'quince', 'raspberry',
-  'strawberry', 'tangerine', 'ugli', 'vanilla', 'watermelon', 'xigua', 'yam', 'zucchini',
-  'red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'brown', 'black', 'white',
-  'happy', 'sad', 'angry', 'calm', 'brave', 'clever', 'dizzy', 'eager', 'fancy', 'gentle',
-  'house', 'tree', 'car', 'bike', 'book', 'phone', 'computer', 'chair', 'table', 'door',
-  'river', 'mountain', 'ocean', 'forest', 'desert', 'island', 'valley', 'canyon', 'lake',
-  'dog', 'cat', 'bird', 'fish', 'horse', 'rabbit', 'mouse', 'lion', 'tiger', 'bear',
-  'sun', 'moon', 'star', 'cloud', 'rain', 'snow', 'wind', 'storm', 'fog', 'ice',
-  'quick', 'lazy', 'sleepy', 'noisy', 'hungry', 'thirsty', 'warm', 'cool', 'hot', 'cold',
-  'jump', 'run', 'walk', 'swim', 'fly', 'dance', 'sing', 'read', 'write', 'think',
-  'big', 'small', 'tall', 'short', 'long', 'wide', 'narrow', 'deep', 'shallow', 'round',
-  'fast', 'slow', 'old', 'new', 'good', 'bad', 'best', 'worst', 'first', 'last',
-];
 
 /**
  * Generate random string from charset
@@ -51,10 +55,11 @@ function generateFromCharset(length: number, charset: string): string {
 
 /**
  * Generate API token
- * @param length - Length of token (default: 32)
+ * @param length - Length of token (default: 43 = 258 bits)
  * @returns Token string
  */
-export function token(length = DEFAULT_TOKEN_LENGTH): string {
+export function token(length = DEFAULT_TOKEN_LENGTH, opts?: StrengthOptions): string {
+  assertStrength('token', length, URL_SAFE.length, MIN_SECRET_BITS, opts);
   return generateFromCharset(length, URL_SAFE);
 }
 
@@ -63,16 +68,18 @@ export function token(length = DEFAULT_TOKEN_LENGTH): string {
  * @param length - Length of secret (default: 64)
  * @returns Secret string
  */
-export function secret(length = DEFAULT_SECRET_LENGTH): string {
+export function secret(length = DEFAULT_SECRET_LENGTH, opts?: StrengthOptions): string {
+  assertStrength('secret', length, ALPHANUMERIC_WITH_SYMBOLS.length, MIN_SECRET_BITS, opts);
   return generateFromCharset(length, ALPHANUMERIC_WITH_SYMBOLS);
 }
 
 /**
  * Generate password
- * @param length - Length of password (default: 16)
+ * @param length - Length of password (default: 22 = 142 bits)
  * @returns Password string
  */
-export function password(length = DEFAULT_PASSWORD_LENGTH): string {
+export function password(length = DEFAULT_PASSWORD_LENGTH, opts?: StrengthOptions): string {
+  assertStrength('password', length, ALPHANUMERIC_WITH_SYMBOLS.length, MIN_PASSWORD_BITS, opts);
   // Ensure at least one of each: uppercase, lowercase, number, symbol
   const minLength = 8;
   const len = Math.max(minLength, length);
@@ -108,16 +115,15 @@ export function pronounceable(length = 8): string {
 
 /**
  * Generate memorable passphrase
- * @param words - Number of words (default: 4)
+ * @param words - Number of words (default: 6 = 66 bits of entropy; use 8+ for 88+ bits)
  * @param separator - Word separator (default: '-')
  * @returns Memorable string
  */
-export function memorable(words = 4, separator = '-'): string {
+export function memorable(words = 6, separator = '-'): string {
   const selected: string[] = [];
   
   for (let i = 0; i < words; i++) {
-    const index = randomInt(WORDS.length);
-    selected.push(WORDS[index]);
+    selected.push(WORDLIST[randomInt(WORDLIST.length)]);
   }
   
   return selected.join(separator);
@@ -156,7 +162,8 @@ export function safe(length = 8): string {
  * @param length - Length of key
  * @returns API key string
  */
-export function apiKey(prefix: string, length = 32): string {
+export function apiKey(prefix: string, length = DEFAULT_API_KEY_LENGTH, opts?: StrengthOptions): string {
+  assertStrength('apiKey', length, ALPHANUMERIC.length, MIN_SECRET_BITS, opts);
   const key = generateFromCharset(length, ALPHANUMERIC);
   return `${prefix}_${key}`;
 }

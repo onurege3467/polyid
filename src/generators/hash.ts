@@ -4,29 +4,7 @@
  */
 
 import { hex, hexDecode } from '../utils/base';
-
-/**
- * Simple hash function for browser fallback
- * Not cryptographically secure - for demo purposes
- */
-function simpleHash(data: Uint8Array, seed = 0): number {
-  let h = seed;
-  for (let i = 0; i < data.length; i++) {
-    h = ((h << 5) - h + data[i]) | 0;
-  }
-  return h;
-}
-
-/**
- * Get crypto module (Node.js) or null
- * @returns Crypto module or null
- */
-function getCrypto(): typeof import('crypto') | null {
-  if (typeof process !== 'undefined' && process.versions?.node) {
-    return require('crypto');
-  }
-  return null;
-}
+import { digest } from '../utils/hashes';
 
 /**
  * Convert input to Uint8Array
@@ -41,92 +19,37 @@ function toBytes(data: string | Uint8Array): Uint8Array {
 }
 
 /**
- * Generate MD5 hash
- * @param data - Data to hash
- * @returns MD5 hash string (32 hex characters)
+ * MD5 hash (32 hex chars).
+ * Not for security: MD5 is broken (practical collisions). Use for checksums/UUID v3 only; prefer sha256/sha512.
  */
 export function md5(data: string | Uint8Array): string {
-  const bytes = toBytes(data);
-  const crypto = getCrypto();
-  
-  if (crypto) {
-    return crypto.createHash('md5').update(Buffer.from(bytes)).digest('hex');
-  }
-  
-  // Browser fallback - simple hash (NOT real MD5)
-  const hash1 = simpleHash(bytes, 0);
-  const hash2 = simpleHash(bytes, 1);
-  const combined = new Uint8Array(16);
-  
-  for (let i = 0; i < 8; i++) {
-    combined[i] = (hash1 >>> (i * 4)) & 0xff;
-    combined[i + 8] = (hash2 >>> (i * 4)) & 0xff;
-  }
-  
-  return hex(combined);
+  return hex(digest('md5', toBytes(data)));
 }
 
 /**
- * Generate SHA1 hash
- * @param data - Data to hash
- * @returns SHA1 hash string (40 hex characters)
+ * SHA-1 hash (40 hex chars).
+ * Not for security: SHA-1 is broken (practical collisions). Use for UUID v5/legacy only; prefer sha256/sha512.
  */
 export function sha1(data: string | Uint8Array): string {
-  const bytes = toBytes(data);
-  const crypto = getCrypto();
-  
-  if (crypto) {
-    return crypto.createHash('sha1').update(Buffer.from(bytes)).digest('hex');
-  }
-  
-  // Browser fallback - simple hash (NOT real SHA1)
-  const hash1 = simpleHash(bytes, 0);
-  const hash2 = simpleHash(bytes, 1);
-  const hash3 = simpleHash(bytes, 2);
-  const hash4 = simpleHash(bytes, 3);
-  const hash5 = simpleHash(bytes, 4);
-  
-  const parts = [
-    (hash1 >>> 0).toString(16).padStart(8, '0'),
-    (hash2 >>> 0).toString(16).padStart(8, '0'),
-    (hash3 >>> 0).toString(16).padStart(8, '0'),
-    (hash4 >>> 0).toString(16).padStart(8, '0'),
-    (hash5 >>> 0).toString(16).padStart(8, '0'),
-  ];
-  
-  return parts.join('');
+  return hex(digest('sha1', toBytes(data)));
 }
 
 /**
- * Generate SHA256 hash
- * @param data - Data to hash
- * @param length - Optional length to truncate to
- * @returns SHA256 hash string (64 hex characters, or truncated)
+ * SHA-256 hash (64 hex chars, or truncated to `length`).
+ * 128-bit collision resistance classically (~85 bits against quantum collision search).
  */
 export function sha256(data: string | Uint8Array, length?: number): string {
-  const bytes = toBytes(data);
-  const crypto = getCrypto();
-  
-  let result: string;
-  
-  if (crypto) {
-    result = crypto.createHash('sha256').update(Buffer.from(bytes)).digest('hex');
-  } else {
-    // Browser fallback - simple hash (NOT real SHA256)
-    const hashes: number[] = [];
-    for (let i = 0; i < 8; i++) {
-      hashes.push(simpleHash(bytes, i));
-    }
-    
-    const parts = hashes.map(h => (h >>> 0).toString(16).padStart(8, '0'));
-    result = parts.join('') + parts.join(''); // 64 chars
-  }
-  
-  if (length && length < result.length) {
-    return result.slice(0, length);
-  }
-  
-  return result;
+  const result = hex(digest('sha256', toBytes(data)));
+  return length && length < result.length ? result.slice(0, length) : result;
+}
+
+/**
+ * SHA-512 hash (128 hex chars, or truncated to `length`).
+ * 256-bit collision / 512-bit preimage resistance: the conservative post-quantum choice.
+ */
+export function sha512(data: string | Uint8Array, length?: number): string {
+  const result = hex(digest('sha512', toBytes(data)));
+  return length && length < result.length ? result.slice(0, length) : result;
 }
 
 /**
@@ -138,7 +61,7 @@ export function sha256(data: string | Uint8Array, length?: number): string {
  */
 export function hash(
   data: string | Uint8Array,
-  algorithm: 'md5' | 'sha1' | 'sha256',
+  algorithm: 'md5' | 'sha1' | 'sha256' | 'sha512',
   length?: number
 ): string {
   switch (algorithm) {
@@ -152,6 +75,8 @@ export function hash(
     }
     case 'sha256':
       return sha256(data, length);
+    case 'sha512':
+      return sha512(data, length);
     default:
       throw new Error(`Unsupported algorithm: ${algorithm}`);
   }

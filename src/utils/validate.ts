@@ -185,8 +185,8 @@ export function isStripeID(id: string, prefix?: string): boolean {
  * @param algorithm - Algorithm name
  * @returns True if valid hash format
  */
-export function isHash(hash: string, algorithm: 'md5' | 'sha1' | 'sha256'): boolean {
-  const lengths = { md5: 32, sha1: 40, sha256: 64 };
+export function isHash(hash: string, algorithm: 'md5' | 'sha1' | 'sha256' | 'sha512'): boolean {
+  const lengths = { md5: 32, sha1: 40, sha256: 64, sha512: 128 };
   return isHex(hash, lengths[algorithm]);
 }
 
