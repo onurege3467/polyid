@@ -25,7 +25,7 @@ function getFiller(): Filler {
     const c = require('crypto');
     filler = (b) => c.randomFillSync(b);
   } else {
-    throw new Error('zero-id: no cryptographically secure random source (crypto.getRandomValues) available');
+    throw new Error('polyid: no cryptographically secure random source (crypto.getRandomValues) available');
   }
   return filler;
 }

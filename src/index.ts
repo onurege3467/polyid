@@ -1,9 +1,9 @@
 /**
- * Zero-ID Library
+ * polyid
  * Comprehensive TypeScript ID generation library
  * 
  * @packageDocumentation
- * @module zero-id
+ * @module polyid
  */
 
 // Main ID object
