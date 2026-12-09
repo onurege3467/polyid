@@ -1,6 +1,6 @@
-# idkit
+# polyid
 
-[![npm](https://img.shields.io/npm/v/idkit)](https://www.npmjs.com/package/idkit) [![CI](https://github.com/onurege3467/zero-id/actions/workflows/ci.yml/badge.svg)](https://github.com/onurege3467/zero-id/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/polyid)](https://www.npmjs.com/package/polyid) [![CI](https://github.com/onurege3467/zero-id/actions/workflows/ci.yml/badge.svg)](https://github.com/onurege3467/zero-id/actions/workflows/ci.yml)
 
 A comprehensive TypeScript ID generation library with 30+ formats. Zero dependencies, browser and Node.js compatible, fully typed.
 
@@ -17,13 +17,13 @@ A comprehensive TypeScript ID generation library with 30+ formats. Zero dependen
 ## Installation
 
 ```bash
-npm install idkit
+npm install polyid
 ```
 
 ## Quick Start
 
 ```typescript
-import { id } from 'idkit';
+import { id } from 'polyid';
 
 // UUID v4 (random)
 id.uuid.v4(); // '550e8400-e29b-41d4-a716-446655440000'
@@ -285,7 +285,7 @@ Import only what you need:
 
 ```typescript
 // Import specific generators
-import { uuidv4, nanoid, ulid } from 'idkit';
+import { uuidv4, nanoid, ulid } from 'polyid';
 
 uuidv4();
 nanoid();
@@ -297,8 +297,8 @@ ulid();
 ### Zero-Helper
 
 ```typescript
-import { useIdGenerator } from 'idkit';
-import { id } from 'idkit';
+import { useIdGenerator } from 'polyid';
+import { id } from 'polyid';
 
 useIdGenerator(zh, {
   table: 'users',
@@ -310,8 +310,8 @@ useIdGenerator(zh, {
 ### Zero-Queue
 
 ```typescript
-import { useQueueIdGenerator } from 'idkit';
-import { id } from 'idkit';
+import { useQueueIdGenerator } from 'polyid';
+import { id } from 'polyid';
 
 useQueueIdGenerator(queue, id.ulid);
 ```
