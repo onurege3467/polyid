@@ -4,6 +4,7 @@
  */
 
 import { randomBytes, randomInt, randomString } from '../utils/random';
+import { WORDLIST } from './wordlist';
 
 // Default lengths
 const DEFAULT_TOKEN_LENGTH = 32;
@@ -22,22 +23,6 @@ const SAFE_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz'; //
 const CONSONANTS = 'bcdfghjklmnpqrstvwxz';
 const VOWELS = 'aeiouy';
 
-// Word list for memorable passwords
-const WORDS = [
-  'apple', 'banana', 'cherry', 'date', 'elderberry', 'fig', 'grape', 'honeydew',
-  'kiwi', 'lemon', 'mango', 'nectarine', 'orange', 'papaya', 'quince', 'raspberry',
-  'strawberry', 'tangerine', 'ugli', 'vanilla', 'watermelon', 'xigua', 'yam', 'zucchini',
-  'red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'brown', 'black', 'white',
-  'happy', 'sad', 'angry', 'calm', 'brave', 'clever', 'dizzy', 'eager', 'fancy', 'gentle',
-  'house', 'tree', 'car', 'bike', 'book', 'phone', 'computer', 'chair', 'table', 'door',
-  'river', 'mountain', 'ocean', 'forest', 'desert', 'island', 'valley', 'canyon', 'lake',
-  'dog', 'cat', 'bird', 'fish', 'horse', 'rabbit', 'mouse', 'lion', 'tiger', 'bear',
-  'sun', 'moon', 'star', 'cloud', 'rain', 'snow', 'wind', 'storm', 'fog', 'ice',
-  'quick', 'lazy', 'sleepy', 'noisy', 'hungry', 'thirsty', 'warm', 'cool', 'hot', 'cold',
-  'jump', 'run', 'walk', 'swim', 'fly', 'dance', 'sing', 'read', 'write', 'think',
-  'big', 'small', 'tall', 'short', 'long', 'wide', 'narrow', 'deep', 'shallow', 'round',
-  'fast', 'slow', 'old', 'new', 'good', 'bad', 'best', 'worst', 'first', 'last',
-];
 
 /**
  * Generate random string from charset
@@ -108,16 +93,15 @@ export function pronounceable(length = 8): string {
 
 /**
  * Generate memorable passphrase
- * @param words - Number of words (default: 4)
+ * @param words - Number of words (default: 6 = 66 bits of entropy; use 8+ for 88+ bits)
  * @param separator - Word separator (default: '-')
  * @returns Memorable string
  */
-export function memorable(words = 4, separator = '-'): string {
+export function memorable(words = 6, separator = '-'): string {
   const selected: string[] = [];
   
   for (let i = 0; i < words; i++) {
-    const index = randomInt(WORDS.length);
-    selected.push(WORDS[index]);
+    selected.push(WORDLIST[randomInt(WORDLIST.length)]);
   }
   
   return selected.join(separator);

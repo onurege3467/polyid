@@ -218,8 +218,8 @@ id.password(20);      // Custom length
 id.pronounceable();   // Consonant-vowel pattern
 
 // Memorable passphrase
-id.memorable();       // 4 words, e.g., 'correct-horse-battery-staple'
-id.memorable(3, '_'); // 3 words with underscore
+id.memorable();       // 6 words from a 2048-word list (66 bits), e.g. 'elbow-police-august-scare-page-cotton'
+id.memorable(8, '_'); // 8 words (88 bits) with underscore
 
 // Character-specific
 id.numeric(6);        // Digits only

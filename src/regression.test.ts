@@ -100,4 +100,12 @@ describe('regressions found by stress testing', () => {
     expect(v).toBeGreaterThanOrEqual(0);
     expect(v).toBeLessThanOrEqual(1023);
   });
+
+  it('memorable uses 6 words from a 2048-word list by default', async () => {
+    const { WORDLIST } = await import('./generators/wordlist');
+    expect(new Set(WORDLIST).size).toBe(2048);
+    const words = id.memorable().split('-');
+    expect(words).toHaveLength(6);
+    for (const w of words) expect(WORDLIST).toContain(w);
+  });
 });
