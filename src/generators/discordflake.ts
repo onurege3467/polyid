@@ -111,7 +111,7 @@ export function decode(id: string): {
 } {
   const bigId = BigInt(id);
 
-  const timestamp = Number((bigId >> BigInt(TIMESTAMP_SHIFT)) & BigInt((1 << TIMESTAMP_BITS) - 1));
+  const timestamp = Number((bigId >> BigInt(TIMESTAMP_SHIFT)) & ((BigInt(1) << BigInt(TIMESTAMP_BITS)) - BigInt(1)));
   const wid = Number((bigId >> BigInt(WORKER_SHIFT)) & BigInt(MAX_WORKER_ID));
   const pid = Number((bigId >> BigInt(PROCESS_SHIFT)) & BigInt(MAX_PROCESS_ID));
   const inc = Number(bigId & BigInt(MAX_INCREMENT));

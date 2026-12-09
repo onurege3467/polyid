@@ -103,7 +103,7 @@ export function decode(id: string): {
   const clean = id.replace(/^0x/, '');
   const bigId = BigInt('0x' + clean);
 
-  const time = Number((bigId >> BigInt(TIME_SHIFT)) & BigInt((1 << TIME_BITS) - 1));
+  const time = Number((bigId >> BigInt(TIME_SHIFT)) & ((BigInt(1) << BigInt(TIME_BITS)) - BigInt(1)));
   const seq = Number((bigId >> BigInt(SEQUENCE_SHIFT)) & BigInt(MAX_SEQUENCE));
   const mid = Number(bigId & BigInt(MAX_MACHINE_ID));
 
