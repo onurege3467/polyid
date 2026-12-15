@@ -23,6 +23,7 @@
   <a href="#installation">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#id-formats">Formats</a> ·
+  <a href="#security-model">Security</a> ·
   <a href="#benchmarks">Benchmarks</a>
 </p>
 
@@ -34,7 +35,7 @@
 |---|---|
 | 🧩 **30+ formats** | UUID v1–v7, NanoID, ULID, KSUID, Snowflake, CUID/CUID2, ObjectId, Stripe-style, hashes, tokens… |
 | ⚡ **Fast** | Pooled CSPRNG and lookup-table encoding — up to **15M+ IDs/sec** on a single thread |
-| 🔐 **Secure** | Crypto-grade randomness only, unbiased (rejection-sampled) alphabets, no `Math.random` fallback |
+| 🔐 **Secure** | CSPRNG only, unbiased alphabets, ≥ 256-bit secrets by default ([post-quantum note](#security-model)) |
 | 📦 **Zero dependencies** | Native `crypto` APIs only; tree-shakeable ESM + CJS builds |
 | 🌐 **Runs everywhere** | Node.js and modern browsers |
 | 🛡️ **Typed** | Written in strict TypeScript, ships its own types |
@@ -120,7 +121,7 @@ id.ulidMonotonic();  // Same-ms ordering guarantee
 // KSUID (27 chars, K-sortable)
 id.ksuid();
 
-// Twitter Snowflake (distributed)
+// Twitter Snowflake (distributed — see "Running on multiple nodes" below)
 id.snowflake();
 
 // Sonyflake (Sony's version)
@@ -142,6 +143,20 @@ id.ordered();
 // COMB GUID (SQL Server optimized)
 id.comb();
 ```
+
+#### Running on multiple nodes
+
+Snowflake, Sonyflake and Discord snowflakes reserve a few bits for a node ID. Without one, each
+process picks a random node ID, which is safe for a handful of processes but can collide at scale.
+Give every process or container its own ID:
+
+```bash
+POLYID_NODE_ID=7 node server.js   # snowflake/discordflake: 0–1023, sonyflake: 0–65535
+```
+
+Purely random formats (UUID v4/v7, NanoID, ULID, KSUID, CUID2, ObjectId, tokens) need no setup.
+If the system clock moves backwards, flake generators keep counting on a logical clock instead of
+throwing, so IDs stay unique and ordered.
 
 ### Secure / Collision-Resistant
 
@@ -172,40 +187,41 @@ id.stripePrice();      // price_xxx
 ### Hash-Based
 
 ```typescript
-// MD5 hash (32 hex chars)
-id.md5('data');
-
-// SHA1 hash (40 hex chars)
-id.sha1('data');
-
-// SHA256 hash (64 hex chars)
+// SHA-256 / SHA-512 (use these for anything security-related)
 id.sha256('data');
 id.sha256('data', 16);  // Truncated to 16 chars
+id.sha512('data');      // 128 hex chars
+
+// MD5 / SHA-1: checksums and UUID v3/v5 only — both are broken for security
+id.md5('data');
+id.sha1('data');
 
 // Generic hash
-id.hash('data', 'sha256');
+id.hash('data', 'sha512');
 ```
 
 ### Tokens & Secrets
 
 ```typescript
 // API token
-id.token();           // 32 chars, URL-safe
+id.token();           // 43 chars, URL-safe, 258 bits
 id.token(64);         // Custom length
+id.token(16, { allowWeak: true }); // below 128 bits must be opted into
+id.apiKey('sk');      // 'sk_' + 43 alphanumeric chars (256 bits)
 
 // Secret key
-id.secret();          // 64 chars, high entropy
+id.secret();          // 64 chars, 413 bits
 
 // Password
-id.password();        // 16 chars, mixed
-id.password(20);      // Custom length
+id.password();        // 22 chars, mixed, 142 bits
+id.password(16);      // Custom length (minimum 64 bits = 11 chars)
 
 // Pronounceable
 id.pronounceable();   // Consonant-vowel pattern
 
 // Memorable passphrase
-id.memorable();       // 4 words, e.g., 'correct-horse-battery-staple'
-id.memorable(3, '_'); // 3 words with underscore
+id.memorable();       // 6 words from a 2048-word list (66 bits), e.g. 'elbow-police-august-scare-page-cotton'
+id.memorable(8, '_'); // 8 words (88 bits) with underscore
 
 // Character-specific
 id.numeric(6);        // Digits only
@@ -340,6 +356,31 @@ import { id } from 'polyid';
 
 useQueueIdGenerator(queue, id.ulid);
 ```
+
+## Security model
+
+All randomness comes from the platform CSPRNG (`crypto.getRandomValues` / `node:crypto`); polyid throws instead of
+falling back to `Math.random`. Characters are picked with rejection sampling, so every alphabet is uniform.
+Hashes are real MD5/SHA-1/SHA-256/SHA-512 on every runtime (pure-JS fallback, verified against `node:crypto`).
+
+**Post-quantum note.** polyid uses no public-key cryptography, so Shor's algorithm does not apply. Grover's
+algorithm roughly halves the bits of a guessable secret, so machine secrets default to **≥ 256 bits**
+(≥ 128 bits against a quantum attacker). Shorter secrets throw unless you pass `{ allowWeak: true }`.
+
+| Function | Default | Classical | Quantum (Grover) | Use for |
+|---|---|---:|---:|---|
+| `secret()` | 64 chars | 413 bits | 206 bits | signing keys, encryption secrets |
+| `token()` | 43 chars | 258 bits | 129 bits | session / API tokens |
+| `apiKey(prefix)` | 43 chars | 256 bits | 128 bits | API keys |
+| `password()` | 22 chars | 142 bits | 71 bits | generated passwords (min 64 bits) |
+| `memorable()` | 6 words | 66 bits | 33 bits | human-typed passphrases; use 8+ words for 88+ bits |
+| `uuid.v4()` | — | 122 bits | 61 bits | identifiers, **not** secrets |
+| `sha512()` | — | 256-bit collision | ~170-bit collision | integrity, fingerprints |
+| `sha256()` | — | 128-bit collision | ~85-bit collision | integrity, fingerprints |
+| `md5()`, `sha1()` | — | broken | broken | checksums, UUID v3/v5 only |
+
+IDs (UUID, ULID, snowflake, …) are identifiers, not secrets: time-based formats reveal when they were created and
+should never be used as access tokens.
 
 ## Benchmarks
 

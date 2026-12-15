@@ -20,8 +20,8 @@ export function generate(): string {
   const bytes = new Uint8Array(16);
 
   // Timestamp (48 bits, big-endian) in first 6 bytes
-  bytes[0] = (timestamp >>> 40) & 0xff;
-  bytes[1] = (timestamp >>> 32) & 0xff;
+  bytes[0] = Math.floor(timestamp / 0x10000000000) & 0xff;
+  bytes[1] = Math.floor(timestamp / 0x100000000) & 0xff;
   bytes[2] = (timestamp >>> 24) & 0xff;
   bytes[3] = (timestamp >>> 16) & 0xff;
   bytes[4] = (timestamp >>> 8) & 0xff;
@@ -56,8 +56,8 @@ export function generateWithTimestamp(timestamp: number): string {
   const bytes = new Uint8Array(16);
 
   // Timestamp (48 bits, big-endian)
-  bytes[0] = (timestamp >>> 40) & 0xff;
-  bytes[1] = (timestamp >>> 32) & 0xff;
+  bytes[0] = Math.floor(timestamp / 0x10000000000) & 0xff;
+  bytes[1] = Math.floor(timestamp / 0x100000000) & 0xff;
   bytes[2] = (timestamp >>> 24) & 0xff;
   bytes[3] = (timestamp >>> 16) & 0xff;
   bytes[4] = (timestamp >>> 8) & 0xff;

@@ -1,6 +1,8 @@
 /**
  * MongoDB ObjectId Generator
- * 12-byte identifier: 4 bytes timestamp + 3 bytes machine + 2 bytes process + 3 bytes counter
+ * 12-byte identifier: 4 bytes timestamp + 5 bytes per-process random + 3 bytes counter
+ * (current BSON spec; the random value replaces the old machine + PID fields, which
+ *  collided in containers where every process has the same PID)
  */
 
 import { randomBytes, randomInt } from '../utils/random';
@@ -8,19 +10,18 @@ import { hex, hexDecode } from '../utils/base';
 import { nowSeconds } from '../utils/time';
 
 // Module-level state
-let machineId: Uint8Array | null = null;
-const processId: number = (typeof process !== 'undefined' && process.pid) || randomInt(65535);
+let processUnique: Uint8Array | null = null;
 let counter = randomInt(0xffffff);
 
 /**
  * Get or generate machine ID (3 bytes)
  * @returns 3-byte machine ID
  */
-function getMachineId(): Uint8Array {
-  if (!machineId) {
-    machineId = randomBytes(3);
+function getProcessUnique(): Uint8Array {
+  if (!processUnique) {
+    processUnique = randomBytes(5);
   }
-  return machineId;
+  return processUnique;
 }
 
 /**
@@ -38,8 +39,7 @@ function getCounter(): number {
  */
 export function generate(): string {
   const timestamp = nowSeconds();
-  const mid = getMachineId();
-  const pid = processId & 0xffff;
+  const unique = getProcessUnique();
   const cnt = getCounter();
 
   const bytes = new Uint8Array(12);
@@ -50,14 +50,8 @@ export function generate(): string {
   bytes[2] = (timestamp >>> 8) & 0xff;
   bytes[3] = timestamp & 0xff;
   
-  // Machine ID (3 bytes)
-  bytes[4] = mid[0];
-  bytes[5] = mid[1];
-  bytes[6] = mid[2];
-  
-  // Process ID (2 bytes)
-  bytes[7] = (pid >>> 8) & 0xff;
-  bytes[8] = pid & 0xff;
+  // Per-process random value (5 bytes)
+  bytes.set(unique, 4);
   
   // Counter (3 bytes)
   bytes[9] = (cnt >>> 16) & 0xff;

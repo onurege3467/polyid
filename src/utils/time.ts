@@ -192,3 +192,42 @@ export class Sequence {
     return this.prefix + this.value.toString();
   }
 }
+
+// Shared buffer for blocking sleeps without burning CPU (Atomics.wait)
+let sleepCell: Int32Array | null = null;
+
+/**
+ * Block the current thread for `ms` milliseconds without a busy loop.
+ * Falls back to spinning where Atomics.wait is not allowed (e.g. browser main thread).
+ */
+export function sleepSync(ms: number): void {
+  try {
+    sleepCell ??= new Int32Array(new SharedArrayBuffer(4));
+    Atomics.wait(sleepCell, 0, 0, ms);
+  } catch {
+    const end = Date.now() + ms;
+    while (Date.now() < end) { /* spin */ }
+  }
+}
+
+/**
+ * Pick the time unit and sequence for the next ID of a counter-based generator.
+ * - New time unit: sequence restarts at 0.
+ * - Same unit, or the clock moved backwards: stay on the last unit and increment the sequence,
+ *   so IDs never repeat and never go backwards.
+ * - Sequence exhausted: sleep until the next unit (or borrow the next unit if the clock is behind).
+ * @returns [timeUnit, sequence]
+ */
+export function nextSlot(read: () => number, last: number, seq: number, maxSeq: number): [number, number] {
+  const t = read();
+  if (t > last) return [t, 0];
+  seq = (seq + 1) & maxSeq;
+  if (seq !== 0) return [last, seq];
+  if (t < last) return [last + 1, 0];
+  let n = read();
+  while (n <= last) {
+    sleepSync(1);
+    n = read();
+  }
+  return [n, 0];
+}

@@ -23,8 +23,8 @@ export function generate(): string {
   bytes.set(random, 0);
 
   // Last 6 bytes: timestamp (big-endian for SQL Server sorting)
-  bytes[10] = (timestamp >>> 40) & 0xff;
-  bytes[11] = (timestamp >>> 32) & 0xff;
+  bytes[10] = Math.floor(timestamp / 0x10000000000) & 0xff;
+  bytes[11] = Math.floor(timestamp / 0x100000000) & 0xff;
   bytes[12] = (timestamp >>> 24) & 0xff;
   bytes[13] = (timestamp >>> 16) & 0xff;
   bytes[14] = (timestamp >>> 8) & 0xff;
@@ -55,8 +55,8 @@ export function generateWithTimestamp(timestamp: number): string {
   const bytes = new Uint8Array(16);
   bytes.set(random, 0);
 
-  bytes[10] = (timestamp >>> 40) & 0xff;
-  bytes[11] = (timestamp >>> 32) & 0xff;
+  bytes[10] = Math.floor(timestamp / 0x10000000000) & 0xff;
+  bytes[11] = Math.floor(timestamp / 0x100000000) & 0xff;
   bytes[12] = (timestamp >>> 24) & 0xff;
   bytes[13] = (timestamp >>> 16) & 0xff;
   bytes[14] = (timestamp >>> 8) & 0xff;

@@ -4,8 +4,8 @@
  * 64-bit: 39 bits time | 8 bits sequence | 16 bits machine ID
  */
 
-import { EPOCHS } from '../utils/time';
-import { randomInt } from '../utils/random';
+import { EPOCHS, nextSlot } from '../utils/time';
+import { defaultNodeId } from '../utils/random';
 
 // Sonyflake epoch: January 1, 2014
 const SONYFLAKE_EPOCH = EPOCHS.SONYFLAKE;
@@ -24,7 +24,7 @@ const SEQUENCE_SHIFT = MACHINE_ID_BITS;
 const TIME_SHIFT = MACHINE_ID_BITS + SEQUENCE_BITS;
 
 // Module-level state
-let machineId = randomInt(MAX_MACHINE_ID);
+let machineId = defaultNodeId(MAX_MACHINE_ID);
 let lastTime = 0;
 let sequence = 0;
 
@@ -60,24 +60,8 @@ function currentTime(): number {
  * @returns Sonyflake ID as string (16 hex characters)
  */
 export function generate(): string {
-  const time = currentTime();
-
-  if (time < lastTime) {
-    throw new Error('Clock moved backwards!');
-  }
-
-  if (time === lastTime) {
-    sequence = (sequence + 1) & MAX_SEQUENCE;
-    if (sequence === 0) {
-      // Sequence overflow, wait for next time unit
-      while (time === currentTime()) {
-        // Busy wait
-      }
-    }
-  } else {
-    sequence = 0;
-  }
-
+  const [time, seq] = nextSlot(currentTime, lastTime, sequence, MAX_SEQUENCE);
+  sequence = seq;
   lastTime = time;
 
   // Compose 64-bit ID
@@ -103,7 +87,7 @@ export function decode(id: string): {
   const clean = id.replace(/^0x/, '');
   const bigId = BigInt('0x' + clean);
 
-  const time = Number((bigId >> BigInt(TIME_SHIFT)) & BigInt((1 << TIME_BITS) - 1));
+  const time = Number((bigId >> BigInt(TIME_SHIFT)) & ((BigInt(1) << BigInt(TIME_BITS)) - BigInt(1)));
   const seq = Number((bigId >> BigInt(SEQUENCE_SHIFT)) & BigInt(MAX_SEQUENCE));
   const mid = Number(bigId & BigInt(MAX_MACHINE_ID));
 

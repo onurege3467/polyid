@@ -139,10 +139,10 @@ export function timeOrdered(prefix?: string): string {
  */
 export function sortable(): string {
   let timestamp = now();
-  const random = randomBytes(4);
-  
-  // Combine timestamp (6 bytes) + random (4 bytes)
-  const combined = new Uint8Array(10);
+  const random = randomBytes(8);
+
+  // Combine timestamp (6 bytes) + random (8 bytes, 64 bits: collision-safe at millions/sec)
+  const combined = new Uint8Array(14);
   
   // Timestamp in big-endian
   for (let i = 5; i >= 0; i--) {
@@ -159,7 +159,8 @@ export function sortable(): string {
     value = (value << BigInt(8)) | BigInt(combined[i]);
   }
   
-  return value.toString(36).padStart(16, '0');
+  // Fixed width keeps lexicographic order equal to time order
+  return value.toString(36).padStart(22, '0');
 }
 
 /**

@@ -34,7 +34,7 @@ export const metadata = {
     'ordered-uuid', 'comb-guid',
     'cuid', 'cuid2',
     'stripe-id',
-    'md5', 'sha1', 'sha256',
+    'md5', 'sha1', 'sha256', 'sha512',
     'token', 'secret', 'password',
     'timestamp', 'sequence',
     'custom',

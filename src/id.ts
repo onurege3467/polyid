@@ -59,7 +59,7 @@ import { generate as generateCuid2, validate as validateCuid2 } from './generato
 import { generate as generateStripe, STRIPE_PREFIXES, customer as stripeCustomer, product as stripeProduct, price as stripePrice, subscription as stripeSubscription, paymentIntent as stripePaymentIntent, account as stripeAccount, validate as validateStripe } from './generators/stripe';
 
 // Hash-based
-import { md5, sha1, sha256, hash as customHash, contentHash, checksum, verifyChecksum } from './generators/hash';
+import { md5, sha1, sha256, sha512, hash as customHash, contentHash, checksum, verifyChecksum } from './generators/hash';
 
 // Tokens & Secrets
 import { token, secret, password, pronounceable, memorable, numeric, alphabetic, safe, apiKey, uuidLike } from './generators/token';
@@ -143,6 +143,7 @@ export const id = {
   md5,
   sha1,
   sha256,
+  sha512,
   hash: customHash,
   contentHash,
   checksum,
@@ -339,6 +340,7 @@ export {
   md5,
   sha1,
   sha256,
+  sha512,
   customHash,
   contentHash,
   checksum,
