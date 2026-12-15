@@ -17,7 +17,7 @@ export type { SnowflakeOptions, DecodedSnowflake, Snowflake } from './generators
 export type { CustomOptions, CustomGenerator } from './generators/custom';
 
 // Version
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 
 // Library metadata
 export const metadata = {
